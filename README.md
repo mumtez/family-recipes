@@ -2,4 +2,36 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** planning. There is no app code yet.
+**Status:** in progress. The site shows one stored recipe.
+
+## Run it on your computer
+
+You need Docker and Node 26.
+
+```sh
+npm run setup              # once: creates .env with random local passwords
+docker compose up --build  # starts the database and the site
+```
+
+Open http://localhost:3000. To add a made-up recipe to the empty site, run this in a second terminal:
+
+```sh
+docker compose run --rm migrate node db/sample-data.ts
+```
+
+If port 3000 is taken, change both `APP_PORT` and `APP_ORIGIN` in `.env`. `docker compose down` stops the site and keeps its data; adding `-v` deletes the data.
+
+## Tests
+
+```sh
+npm ci
+npx playwright install --only-shell chromium
+npm run typecheck
+npm run lint
+npm test                                  # everything
+npm test -- tests/http/recipe.test.ts     # only the files named
+```
+
+`npm test` builds the site, starts it with a temporary database, and removes both afterwards. Browser tests leave screenshots at phone and desktop size in `test-results/`.
+
+Code conventions are in `CODING_STANDARDS.md`. The fonts are under the SIL Open Font License; the licences are in `app/fonts/`.
