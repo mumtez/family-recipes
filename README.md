@@ -2,7 +2,7 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** in progress. Anyone can browse the recipes by category and by person.
+**Status:** in progress. Anyone can browse the recipes by category and by person, and search them.
 
 ## Run it on your computer
 

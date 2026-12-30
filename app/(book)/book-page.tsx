@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import styles from "./book-page.module.css";
+import { CurrentLink } from "./current-link.tsx";
 
 type Props = { title: string; arabicTitle: string | null; children: ReactNode };
 
@@ -8,9 +8,9 @@ type Props = { title: string; arabicTitle: string | null; children: ReactNode };
 export function BookPage({ title, arabicTitle, children }: Props) {
   return (
     <main id="page" tabIndex={-1} className={styles.page}>
-      <Link href="/" className={styles.back}>
+      <CurrentLink href="/" className={styles.back}>
         Back to contents
-      </Link>
+      </CurrentLink>
       <h1 dir="auto">{title}</h1>
       {arabicTitle && (
         <p className={styles.arabicTitle}>

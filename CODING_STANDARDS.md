@@ -24,6 +24,7 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 - **Changes:** every Server Action and every Route Handler that changes something does these in order: origin check, permission check, validation, query. GET requests change nothing.
 - **Input:** treat addresses, forms and files as hostile, and check them on the server. Store plain text and let React escape it.
 - **Styles:** no `style` attributes, inline scripts or outside addresses; the Content Security Policy blocks them. Use a CSS module and the colours in `app/globals.css`. If a feature needs a wider policy, widen one directive in `proxy.ts` and say why.
+- **Links inside the book** use `CurrentLink`, which keeps the search and filters in the address.
 - **Text people typed** gets `dir="auto"`. Arabic-only fields get `lang="ar" dir="rtl"`. Use logical CSS such as `padding-inline-start`.
 - **Controls** are at least 44 pixels high, work by keyboard and have visible labels.
 - **Secrets** come from the environment. Never log values, tokens or passwords.

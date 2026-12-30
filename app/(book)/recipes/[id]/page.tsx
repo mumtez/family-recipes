@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addressId } from "#lib/address-id.ts";
@@ -7,6 +6,7 @@ import { visibleRecipeStatuses } from "#lib/permissions.ts";
 import { findRecipe } from "#lib/queries/recipes.ts";
 import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
+import { CurrentLink } from "../../current-link.tsx";
 import styles from "./recipe.module.css";
 
 // Cached for one request, because the page and its title both need the recipe.
@@ -41,9 +41,9 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
     <BookPage title={recipe.title} arabicTitle={recipe.arabicTitle}>
       <p className={page.quiet}>
         From{" "}
-        <Link href={`/people/${recipe.personId}`} className={styles.person}>
+        <CurrentLink href={`/people/${recipe.personId}`} className={styles.person}>
           <bdi>{recipe.personName}</bdi>
-        </Link>
+        </CurrentLink>
       </p>
       {recipe.description && (
         <p className={page.story} dir="auto">

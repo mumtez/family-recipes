@@ -52,20 +52,6 @@
   font-weight: 600;
 }
 
-.empty {
-  margin-top: 1.5rem;
-  color: var(--ink-soft);
-}
-
-.category {
-  margin-top: 1.75rem;
-}
-
-.category h2 {
-  color: var(--leaf);
-  font-size: 1.3125rem;
-}
-
 @media (max-width: 899px) {
   .beside {
     display: none;

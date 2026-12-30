@@ -1,0 +1,27 @@
+/* Without a box of its own, Next does not scroll the pane to it when a recipe opens. */
+.list {
+  display: contents;
+}
+
+.count {
+  color: var(--ink-soft);
+}
+
+.count:not(:empty) {
+  margin-top: 1rem;
+}
+
+.showAll {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.category {
+  margin-top: 1.75rem;
+}
+
+.category h2 {
+  color: var(--leaf);
+  font-size: 1.3125rem;
+}

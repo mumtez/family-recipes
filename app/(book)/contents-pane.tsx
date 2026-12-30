@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import styles from "./contents.module.css";
 
 /**
@@ -10,9 +10,23 @@ import styles from "./contents.module.css";
  * It stays one element, so the list keeps its scroll position as recipes are opened.
  */
 export function ContentsPane({ children }: { children: ReactNode }) {
-  const isHome = usePathname() === "/";
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+  const pane = useRef<HTMLDivElement>(null);
+  const wasUsed = useRef(false);
+
+  // Opening a page makes the list again, which drops the keyboard focus. Put it back on the line opened.
+  useEffect(() => {
+    if (wasUsed.current && document.activeElement === document.body) {
+      pane.current?.querySelector<HTMLElement>("[aria-current]")?.focus({ preventScroll: true });
+    }
+    wasUsed.current = false;
+  }, [pathname]);
+
   return (
     <div
+      ref={pane}
+      onClick={() => (wasUsed.current = true)}
       role={isHome ? "main" : "navigation"}
       aria-label="Contents"
       className={isHome ? styles.pane : `${styles.pane} ${styles.beside}`}
