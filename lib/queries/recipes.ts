@@ -1,0 +1,37 @@
+import { query } from "#lib/db.ts";
+import type { RecipeStatus } from "#lib/permissions.ts";
+
+export type Recipe = {
+  id: number;
+  title: string;
+  arabicTitle: string | null;
+  personName: string;
+  description: string | null;
+  servings: number | null;
+  prepMinutes: number | null;
+  cookMinutes: number | null;
+  ingredients: string[];
+  steps: string[];
+  notes: string | null;
+};
+
+export async function findRecipe(id: number, statuses: RecipeStatus[]): Promise<Recipe | undefined> {
+  const [recipe] = await query<Recipe>(
+    `SELECT recipes.id, title, arabic_title AS "arabicTitle", people.name AS "personName",
+            description, servings, prep_minutes AS "prepMinutes", cook_minutes AS "cookMinutes",
+            ingredients, steps, notes
+       FROM recipes
+       JOIN people ON people.id = recipes.person_id
+      WHERE recipes.id = $1 AND status = ANY ($2)`,
+    [id, statuses],
+  );
+  return recipe;
+}
+
+export async function findNewestRecipeId(statuses: RecipeStatus[]): Promise<number | undefined> {
+  const [recipe] = await query<{ id: number }>(
+    "SELECT id FROM recipes WHERE status = ANY ($1) ORDER BY id DESC LIMIT 1",
+    [statuses],
+  );
+  return recipe?.id;
+}
