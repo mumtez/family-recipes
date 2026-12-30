@@ -1,0 +1,52 @@
+// Sets up rows directly, as the database owner. All tests share one database,
+// so give each test its own rows and never empty a table.
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+
+export const db = new Pool({
+  connectionString: process.env.TEST_DATABASE_URL,
+  allowExitOnIdle: true,
+});
+
+/** A name no other test uses. */
+export const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
+
+async function insert<Row extends object>(table: string, row: Row): Promise<Row & { id: number }> {
+  const columns = Object.keys(row);
+  const places = columns.map((_, index) => `$${index + 1}`);
+  const { rows } = await db.query(
+    `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${places.join(", ")}) RETURNING id`,
+    Object.values(row),
+  );
+  return { ...row, id: rows[0].id };
+}
+
+export function createPerson(values: { name?: string } = {}) {
+  return insert("people", { name: unique("Test person"), ...values });
+}
+
+type RecipeValues = {
+  person_id?: number;
+  title?: string;
+  arabic_title?: string | null;
+  description?: string | null;
+  servings?: number | null;
+  prep_minutes?: number | null;
+  cook_minutes?: number | null;
+  ingredients?: string[];
+  steps?: string[];
+  notes?: string | null;
+  status?: "draft" | "published";
+};
+
+/** A published recipe from a new person, unless told otherwise. */
+export async function createRecipe(values: RecipeValues = {}) {
+  return insert("recipes", {
+    person_id: values.person_id ?? (await createPerson()).id,
+    title: unique("Test recipe"),
+    ingredients: ["1 cup test rice"],
+    steps: ["Cook the test rice."],
+    status: "published",
+    ...values,
+  });
+}
