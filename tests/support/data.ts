@@ -21,7 +21,14 @@ export async function insert<Row extends object>(table: string, row: Row): Promi
   return { ...row, id: rows[0].id };
 }
 
-export function createPerson(values: { name?: string } = {}) {
+type PersonValues = {
+  name?: string;
+  arabic_name?: string | null;
+  relation?: string | null;
+  story?: string | null;
+};
+
+export function createPerson(values: PersonValues = {}) {
   return insert("people", { name: unique("Test person"), ...values });
 }
 
@@ -30,6 +37,7 @@ type RecipeValues = {
   title?: string;
   arabic_title?: string | null;
   description?: string | null;
+  category?: string | null;
   servings?: number | null;
   prep_minutes?: number | null;
   cook_minutes?: number | null;

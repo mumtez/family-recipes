@@ -11,3 +11,13 @@
   align-items: center;
   min-height: 2.75rem;
 }
+
+.message:focus {
+  outline: none;
+}
+
+@media (min-width: 900px) {
+  .message {
+    padding: 3.5rem 4rem 5rem;
+  }
+}

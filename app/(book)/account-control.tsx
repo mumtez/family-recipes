@@ -6,7 +6,7 @@ import styles from "./account-control.module.css";
 export async function AccountControl() {
   const viewer = await currentViewer();
   return (
-    <footer className={styles.control}>
+    <div className={styles.control}>
       {viewer ? (
         <form action="/sign-out" method="post">
           <span>
@@ -17,6 +17,6 @@ export async function AccountControl() {
       ) : (
         <Link href="/sign-in">Sign in</Link>
       )}
-    </footer>
+    </div>
   );
 }

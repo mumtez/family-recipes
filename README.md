@@ -2,7 +2,7 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** in progress. The site shows one stored recipe, and the admin can sign in.
+**Status:** in progress. Anyone can browse the recipes by category and by person, and the admin can sign in.
 
 ## Run it on your computer
 
@@ -13,7 +13,7 @@ npm run setup              # once: creates .env with random local passwords
 docker compose up --build  # starts the database and the site
 ```
 
-Open http://localhost:3000. To add a made-up recipe to the empty site, run this in a second terminal:
+Open http://localhost:3000. To add made-up people and recipes to the empty site, run this in a second terminal:
 
 ```sh
 docker compose run --rm migrate node db/sample-data.ts

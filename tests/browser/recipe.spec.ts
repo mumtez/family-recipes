@@ -10,7 +10,7 @@ test("a recipe page loads its scripts, styles and Arabic font under the strict p
 
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mujadara");
-  await expect(page.getByText("مجدرة")).toHaveCSS("direction", "rtl");
+  await expect(page.getByRole("main").getByText("مجدرة")).toHaveCSS("direction", "rtl");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(233, 237, 230)");
   const fonts = await page.evaluate(() =>
     [...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family),
@@ -40,6 +40,6 @@ test("a recipe with long words, Arabic lines and few details fits the screen", a
 test("a missing page says so and offers a way back", async ({ page }) => {
   await page.goto("/recipes/missing");
 
-  await expect(page.getByRole("heading")).toHaveText("Page not found");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
   await expect(page.getByRole("link", { name: "Go to the recipes" })).toBeVisible();
 });
