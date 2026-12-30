@@ -1,0 +1,36 @@
+# Local use: docker compose up --build
+services:
+  db:
+    image: postgres:18.7-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run npm run setup}
+      RECIPES_OWNER_PASSWORD: ${RECIPES_OWNER_PASSWORD:?run npm run setup}
+      RECIPES_APP_PASSWORD: ${RECIPES_APP_PASSWORD:?run npm run setup}
+    volumes:
+      - db:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    build: { context: ., target: tools }
+    command: ["node", "db/migrate.ts"]
+    environment:
+      OWNER_DATABASE_URL: postgres://recipes_owner:${RECIPES_OWNER_PASSWORD}@db:5432/recipes
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    build: { context: ., target: app }
+    ports:
+      - "127.0.0.1:${APP_PORT:?run npm run setup}:3000"
+    environment:
+      DATABASE_URL: postgres://recipes_app:${RECIPES_APP_PASSWORD}@db:5432/recipes
+      APP_ORIGIN: ${APP_ORIGIN:?run npm run setup}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db:

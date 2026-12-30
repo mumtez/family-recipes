@@ -1,0 +1,17 @@
+*
+!app
+!db
+!lib
+!public
+!scripts
+!instrumentation.ts
+!next.config.ts
+!proxy.ts
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.json
+scripts/setup-env.ts
+scripts/test.ts
+**/.env*
+**/.DS_Store
