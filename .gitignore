@@ -1,0 +1,48 @@
+# Private notes: server, network and family details
+/private/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+secrets/
+
+# Database files, dumps and backups
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.sql
+*.sql.gz
+# Schema migrations are code and belong in the repo
+!**/migrations/**/*.sql
+/pgdata/
+/data/
+backups/
+*.bak
+
+# Uploaded photos
+uploads/
+
+# Dependencies and build output
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Editors and macOS
+.DS_Store
+.idea/
+.vscode/
