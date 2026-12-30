@@ -1,11 +1,14 @@
 /**
- * Settings the site cannot run without, checked once at startup.
- * A new secret needs a line here, in .env.example, compose.yaml and scripts/test.ts.
+ * The site's settings, checked once at startup.
+ * A new one needs a line here, in .env.example, compose.yaml and scripts/test.ts.
  */
 const checks: Record<string, (value: string) => boolean> = {
   DATABASE_URL: (value) => value !== "",
   // The address people type, with no path or final slash: https://recipes.example.com
   APP_ORIGIN: (value) => URL.canParse(value) && new URL(value).origin === value,
+  // Optional: the header in which the proxy in front of the site puts the visitor's address.
+  // Set it only if the proxy always overwrites or adds to it, or visitors could forge it.
+  CLIENT_ADDRESS_HEADER: (value) => /^[A-Za-z0-9-]*$/.test(value),
 };
 
 /** The names of settings that are missing or unusable. Values are never reported. */
