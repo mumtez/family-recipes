@@ -1,0 +1,22 @@
+.facing {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .facing {
+    display: block;
+    padding: 3.5rem 4rem 5rem;
+  }
+
+  .facing h2 {
+    max-width: 12em;
+    font-size: 3.625rem;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  .facing p {
+    margin-block: 1rem 1.5rem;
+    color: var(--ink-soft);
+  }
+}

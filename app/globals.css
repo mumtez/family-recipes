@@ -64,7 +64,7 @@ a {
 
 /* The white sheet every page sits on. */
 .book {
-  max-width: 54rem;
+  max-width: 73.75rem;
   min-height: 100vh;
   margin: 0 auto;
   background: var(--paper);

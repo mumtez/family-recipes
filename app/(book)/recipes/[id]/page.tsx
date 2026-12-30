@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { addressId } from "#lib/address-id.ts";
 import { visibleRecipeStatuses } from "#lib/permissions.ts";
 import { findRecipe } from "#lib/queries/recipes.ts";
+import { BookPage } from "../../book-page.tsx";
+import page from "../../book-page.module.css";
 import styles from "./recipe.module.css";
 
 // Cached for one request, because the page and its title both need the recipe.
 const loadRecipe = cache(async (id: string) => {
-  // Up to nine digits always fits a PostgreSQL integer.
-  if (!/^[1-9]\d{0,8}$/.test(id)) notFound();
-  return (await findRecipe(Number(id), visibleRecipeStatuses())) ?? notFound();
+  const recipeId = addressId(id) ?? notFound();
+  return (await findRecipe(recipeId, visibleRecipeStatuses())) ?? notFound();
 });
 
 export async function generateMetadata({ params }: PageProps<"/recipes/[id]">): Promise<Metadata> {
@@ -35,51 +38,46 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
   const summary = facts(recipe.servings, recipe.prepMinutes, recipe.cookMinutes);
 
   return (
-    <main className="book">
-      <article className={styles.page}>
-        <h1 dir="auto">{recipe.title}</h1>
-        {recipe.arabicTitle && (
-          <p className={styles.arabicTitle}>
-            <span lang="ar" dir="rtl">{recipe.arabicTitle}</span>
-          </p>
-        )}
-        <p className={styles.quiet}>
-          From <bdi>{recipe.personName}</bdi>
+    <BookPage title={recipe.title} arabicTitle={recipe.arabicTitle}>
+      <p className={page.quiet}>
+        From{" "}
+        <Link href={`/people/${recipe.personId}`} className={styles.person}>
+          <bdi>{recipe.personName}</bdi>
+        </Link>
+      </p>
+      {recipe.description && (
+        <p className={page.story} dir="auto">
+          {recipe.description}
         </p>
-        {recipe.description && (
-          <p className={styles.story} dir="auto">
-            {recipe.description}
+      )}
+      {summary && <p className={page.quiet}>{summary}</p>}
+
+      <h2>Ingredients</h2>
+      <ul className={styles.ingredients}>
+        {recipe.ingredients.map((line, index) => (
+          <li key={index} dir="auto">
+            {line}
+          </li>
+        ))}
+      </ul>
+
+      <h2>Method</h2>
+      <ol className={styles.steps}>
+        {recipe.steps.map((step, index) => (
+          <li key={index} dir="auto">
+            {step}
+          </li>
+        ))}
+      </ol>
+
+      {recipe.notes && (
+        <>
+          <h2>Notes</h2>
+          <p className={styles.notes} dir="auto">
+            {recipe.notes}
           </p>
-        )}
-        {summary && <p className={styles.quiet}>{summary}</p>}
-
-        <h2>Ingredients</h2>
-        <ul className={styles.ingredients}>
-          {recipe.ingredients.map((line, index) => (
-            <li key={index} dir="auto">
-              {line}
-            </li>
-          ))}
-        </ul>
-
-        <h2>Method</h2>
-        <ol className={styles.steps}>
-          {recipe.steps.map((step, index) => (
-            <li key={index} dir="auto">
-              {step}
-            </li>
-          ))}
-        </ol>
-
-        {recipe.notes && (
-          <>
-            <h2>Notes</h2>
-            <p className={styles.notes} dir="auto">
-              {recipe.notes}
-            </p>
-          </>
-        )}
-      </article>
-    </main>
+        </>
+      )}
+    </BookPage>
   );
 }

@@ -1,0 +1,11 @@
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+@media (min-width: 900px) {
+  .spread {
+    grid-template-columns: 23.75rem minmax(0, 1fr);
+  }
+}

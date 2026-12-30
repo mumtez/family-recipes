@@ -32,18 +32,6 @@ test("the sample recipe shows on a site that loaded the sample data", async () =
   expect(html).toContain("Tayta");
 });
 
-test("opening the site leads to the newest published recipe", async () => {
-  const recipe = await createRecipe();
-  await createRecipe({ status: "draft" });
-
-  const home = await request("/");
-  expect(home.status).toBe(307);
-  const address = home.headers.get("Location") ?? "";
-  // Another test may add a newer one meanwhile. A draft would be not found.
-  expect(Number(/^\/recipes\/(\d+)$/.exec(address)?.[1])).toBeGreaterThanOrEqual(recipe.id);
-  expect((await request(address)).status).toBe(200);
-});
-
 test("a draft, a missing recipe and a malformed address are all not found", async () => {
   const draft = await createRecipe({ status: "draft" });
 
