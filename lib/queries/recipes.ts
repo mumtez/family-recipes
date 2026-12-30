@@ -1,5 +1,6 @@
 import type { Category } from "#lib/categories.ts";
 import { query } from "#lib/db.ts";
+import type { Filters } from "#lib/filters.ts";
 import type { RecipeStatus } from "#lib/permissions.ts";
 
 export type Recipe = {
@@ -47,12 +48,20 @@ const summaries = `
     FROM recipes
     JOIN people ON people.id = recipes.person_id`;
 
-export function listRecipes(statuses: RecipeStatus[]): Promise<RecipeSummary[]> {
+/** Every word searched for must be somewhere in the title, Arabic title, person or ingredients. */
+export function listRecipes(statuses: RecipeStatus[], filters: Filters = {}): Promise<RecipeSummary[]> {
+  // strpos compares plain text, so % and _ mean only themselves.
   return query<RecipeSummary>(
     `${summaries}
       WHERE status = ANY ($1)
+        AND ($2::integer IS NULL OR person_id = $2)
+        AND ($3::text IS NULL OR category = $3)
+        AND NOT EXISTS (
+          SELECT FROM regexp_split_to_table(search_form($4), '\\s+') AS word
+           WHERE strpos(recipes.search_text || E'\\n' || people.search_text, word) = 0
+        )
       ORDER BY lower(title), lower(people.name), recipes.id`,
-    [statuses],
+    [statuses, filters.person, filters.category, filters.q ?? ""],
   );
 }
 
