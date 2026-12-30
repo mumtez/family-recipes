@@ -10,7 +10,11 @@ Names follow `GLOSSARY.md`. Add files of your own rather than growing shared one
 | SQL, one file per subject, returning camelCase objects | `lib/queries/<subject>.ts` |
 | Every rule about who may see or do what | `lib/permissions.ts` |
 | Checks on what people type, one file per form (zod) | `lib/validation/<form>.ts` |
-| The shared origin check | `lib/origin.ts` |
+| Fields that several forms share, and the rules for a new account or password | `lib/validation/fields.ts`, `new-account.ts` |
+| The shared origin check, which `proxy.ts` runs on every change | `lib/origin.ts` |
+| Who is signed in (`currentViewer()`), and starting and ending sessions | `lib/session.ts` |
+| Checking an email and password | `lib/sign-in.ts` |
+| Rate limits, stored in the database, and the visitor's address for them | `lib/rate-limit.ts`, `lib/client-address.ts` |
 | Required settings, checked at startup | `lib/settings.ts` |
 | Schema changes: `NN0_short_name.sql`, `NN` being the ticket. Never edit one that is merged | `db/migrations/` |
 | Commands run on the server | `db/`, `scripts/` |
@@ -21,8 +25,11 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 
 - **Queries:** only `lib/queries/` holds SQL. Values are always parameters. Queries do not decide permissions; callers pass in what the permissions module allows.
 - **Permissions:** pages, actions and handlers ask `lib/permissions.ts` and never compare roles or statuses themselves. Hiding a button is not a check. What someone may not know about is a 404, not a 403. `proxy.ts` never decides permissions.
-- **Changes:** every Server Action and every Route Handler that changes something does these in order: origin check, permission check, validation, query. GET requests change nothing.
-- **Input:** treat addresses, forms and files as hostile, and check them on the server. Store plain text and let React escape it.
+- **Changes:** every Server Action and every Route Handler that changes something does these in order: permission check, validation, query. `proxy.ts` has already refused anything from another site with a 403, so never narrow its matcher. GET requests change nothing.
+- **Sessions:** only `startSession()` signs anyone in, after everything the account must prove is proven. Hold a half-finished sign-in in a record of its own, never in a session.
+- **Rate limits:** call `takeAttempt()` before the costly or guessable work, and `giveBackAttempt()` after a success if only failures should count. Every limit ends by itself, and one stranger must not be able to use up someone else's.
+- **Forms:** use `useActionState`, and return what was typed (never a password) with the problem, so forms also work before scripts load.
+- **Input:** treat addresses, forms and files as hostile, and check them on the server with `safeParse(Object.fromEntries(formData))`. Store plain text and let React escape it.
 - **Styles:** no `style` attributes, inline scripts or outside addresses; the Content Security Policy blocks them. Use a CSS module and the colours in `app/globals.css`. If a feature needs a wider policy, widen one directive in `proxy.ts` and say why.
 - **Links inside the book** use `CurrentLink`, which keeps the search and filters in the address.
 - **Text people typed** gets `dir="auto"`. Arabic-only fields get `lang="ar" dir="rtl"`. Use logical CSS such as `padding-inline-start`.
@@ -36,5 +43,8 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 - Test the running site: `tests/http/` with `request()`, and `tests/browser/` for what only a browser can show. No unit tests and no mocks.
 - Name a test after what a person can see or do. Check the response, not the database.
 - Set up rows with `tests/support/data.ts`. All tests share one database, so each makes its own rows with `unique()` names and never empties a table.
+- Send forms with `submitForm(page, button, fields)` from `tests/support/forms.ts`. It works for actions and handlers.
+- Act as a role with `signInAs(role)` from `tests/support/accounts.ts`, and send the `headers` it returns. In browser tests use `signInBrowser(page, role)`.
+- To act as another address, send `X-Real-IP`, which the test site trusts.
 - For expiry, change stored times through `db`. The site has no fake clock.
 - Each role, visitors included, gets a test for each action, sent straight to the server.

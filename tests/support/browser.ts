@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import type { Role } from "#lib/permissions.ts";
+import { createAccount, testPassword } from "./accounts.ts";
 
 /** Collects script errors and anything the Content Security Policy blocks. Call before page.goto. */
 export function watchForProblems(page: Page): string[] {
@@ -20,4 +22,17 @@ export async function expectNoSidewaysScroll(page: Page) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBe(0);
+}
+
+/** Signs in a new account by filling in the sign-in page, and waits until it is in. */
+export async function signInBrowser(page: Page, role: Role) {
+  const account = await createAccount(role);
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(account.email);
+  await page.getByLabel("Password").fill(testPassword);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(account.display_name)).toBeVisible();
+  // The name can show a moment before the rest of the next page.
+  await expect(page.getByRole("main")).toBeVisible();
+  return account;
 }

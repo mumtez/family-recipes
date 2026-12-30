@@ -5,7 +5,11 @@ const store = globalThis as typeof globalThis & { recipesPool?: Pool };
 
 function pool(): Pool {
   if (!store.recipesPool) {
-    store.recipesPool = new Pool({ connectionString: process.env.DATABASE_URL });
+    store.recipesPool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      // Lets a command finish without waiting for idle connections to close.
+      allowExitOnIdle: true,
+    });
     // Without a listener, a dropped idle connection would stop the whole site.
     store.recipesPool.on("error", (error) => console.error("Database connection lost:", error.message));
   }

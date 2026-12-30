@@ -1,0 +1,62 @@
+.page {
+  padding: 1.25rem 1.375rem 4rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.page > p {
+  margin-top: 0.75rem;
+  max-width: 40ch;
+  color: var(--ink-soft);
+}
+
+.form {
+  display: grid;
+  max-width: 24rem;
+  margin-top: 1.5rem;
+}
+
+.form label {
+  margin: 1rem 0 0.25rem;
+  color: var(--ink-soft);
+}
+
+.form input {
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink-soft);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.form button {
+  justify-self: start;
+  min-height: 2.75rem;
+  margin-top: 2rem;
+  padding: 0.25rem 1.5rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--leaf);
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+
+.problem {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid var(--leaf);
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  .page {
+    padding: 3.5rem 4rem 5rem;
+  }
+}

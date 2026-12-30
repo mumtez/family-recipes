@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { listPeople } from "#lib/queries/people.ts";
+import { AccountControl } from "./account-control.tsx";
 import { ContentsPane } from "./contents-pane.tsx";
 import styles from "./contents.module.css";
 import { CurrentLink } from "./current-link.tsx";
@@ -13,6 +14,7 @@ export async function Contents({ children }: { children: ReactNode }) {
     <ContentsPane>
       {/* Tools for finding a recipe, and links that are not recipes, sit here above the list. */}
       <FilterForm people={people} />
+      <AccountControl />
       {people.length > 0 && (
         <ul className={styles.people} aria-label="People">
           {people.map((person) => (
