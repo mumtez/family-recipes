@@ -16,7 +16,7 @@
 }
 
 .steps {
-  max-width: 62ch;
+  max-width: 37rem;
   counter-reset: step;
 }
 
@@ -37,7 +37,7 @@
 }
 
 .notes {
-  max-width: 62ch;
+  max-width: 37rem;
   font-style: italic;
   white-space: pre-line;
 }

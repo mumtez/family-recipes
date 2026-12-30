@@ -81,4 +81,10 @@
     padding: 2.5rem 2rem;
     border-inline-end: 1px solid var(--rule);
   }
+
+  /* Small enough to stay on one line. */
+  .pane h1,
+  .title {
+    font-size: 1.875rem;
+  }
 }

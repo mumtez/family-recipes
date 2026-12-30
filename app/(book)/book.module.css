@@ -4,6 +4,11 @@
   align-content: start;
 }
 
+/* "Page not found" is a sheet of its own, unless it opens beside the contents. */
+.spread > :global(.book) {
+  margin: 0;
+}
+
 @media (min-width: 900px) {
   .spread {
     grid-template-columns: 23.75rem minmax(0, 1fr);

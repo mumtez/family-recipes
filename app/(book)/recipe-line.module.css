@@ -1,6 +1,6 @@
 .line {
   display: block;
-  padding-block: 0.5rem;
+  padding-block: 0.625rem;
   border-bottom: 1px solid var(--rule);
   color: inherit;
   text-decoration: none;
