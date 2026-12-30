@@ -56,6 +56,15 @@ export function listRecipes(statuses: RecipeStatus[]): Promise<RecipeSummary[]> 
   );
 }
 
+export function listRecipesFrom(personId: number, statuses: RecipeStatus[]): Promise<RecipeSummary[]> {
+  return query<RecipeSummary>(
+    `${summaries}
+      WHERE person_id = $1 AND status = ANY ($2)
+      ORDER BY lower(title), recipes.id`,
+    [personId, statuses],
+  );
+}
+
 export async function findNewestRecipe(statuses: RecipeStatus[]): Promise<RecipeSummary | undefined> {
   const [recipe] = await query<RecipeSummary>(
     `${summaries} WHERE status = ANY ($1) ORDER BY recipes.id DESC LIMIT 1`,
