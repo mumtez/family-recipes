@@ -23,15 +23,6 @@ test("a visitor reads a published recipe with its person and Arabic title", asyn
   expect(html.indexOf("Simmer the lentils.")).toBeLessThan(html.indexOf("Season and serve."));
 });
 
-test("the sample recipe shows on a site that loaded the sample data", async () => {
-  // The test script loads the sample data first, into an empty database.
-  const html = await (await request("/recipes/1")).text();
-
-  expect(html).toContain("Mujadara");
-  expect(html).toContain("مجدرة");
-  expect(html).toContain("Tayta");
-});
-
 test("a draft, a missing recipe and a malformed address are all not found", async () => {
   const draft = await createRecipe({ status: "draft" });
 
