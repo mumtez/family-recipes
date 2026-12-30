@@ -27,6 +27,7 @@ const dbName = `${runId}-db`;
 const appName = `${runId}-app`;
 const ownerPassword = randomBytes(16).toString("hex");
 const appPassword = randomBytes(16).toString("hex");
+const appDatabaseUrl = `postgres://recipes_app:${appPassword}@${dbName}:5432/recipes`;
 
 let child: ChildProcess | undefined;
 let stopping = false;
@@ -89,8 +90,9 @@ async function startApp(): Promise<string> {
       docker(
         ...["run", "-d", "--name", appName, "--label", label, "--network", runId],
         ...["-p", `127.0.0.1:${port}:3000`],
-        ...["-e", `DATABASE_URL=postgres://recipes_app:${appPassword}@${dbName}:5432/recipes`],
+        ...["-e", `DATABASE_URL=${appDatabaseUrl}`],
         ...["-e", `APP_ORIGIN=${baseUrl}`],
+        ...["-e", "CLIENT_ADDRESS_HEADER=X-Real-IP"],
         appImage,
       );
       return baseUrl;
@@ -143,6 +145,9 @@ async function main(postgresImage: string) {
     TEST_BASE_URL: baseUrl,
     TEST_DATABASE_URL: ownerUrl(docker("port", dbName, "5432").split("\n")[0] ?? ""),
     TEST_APP_IMAGE: appImage,
+    TEST_TOOLS_IMAGE: toolsImage,
+    TEST_NETWORK: runId,
+    TEST_APP_DATABASE_URL: appDatabaseUrl,
     TEST_LABEL: label,
   };
   const all = files.length === 0;

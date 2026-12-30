@@ -11,7 +11,7 @@ export const db = new Pool({
 /** A name no other test uses. */
 export const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 
-async function insert<Row extends object>(table: string, row: Row): Promise<Row & { id: number }> {
+export async function insert<Row extends object>(table: string, row: Row): Promise<Row & { id: number }> {
   const columns = Object.keys(row);
   const places = columns.map((_, index) => `$${index + 1}`);
   const { rows } = await db.query(
