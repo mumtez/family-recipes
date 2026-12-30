@@ -2,7 +2,7 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** in progress. The site shows one stored recipe.
+**Status:** in progress. The site shows one stored recipe, and the admin can sign in.
 
 ## Run it on your computer
 
@@ -18,6 +18,14 @@ Open http://localhost:3000. To add a made-up recipe to the empty site, run this 
 ```sh
 docker compose run --rm migrate node db/sample-data.ts
 ```
+
+To make an admin account, run this and answer its questions. There is no sign-up page.
+
+```sh
+docker compose run --rm create-admin
+```
+
+Sign in with Chrome, Edge or Firefox: Safari does not keep secure cookies from a local address without HTTPS.
 
 If port 3000 is taken, change both `APP_PORT` and `APP_ORIGIN` in `.env`. `docker compose down` stops the site and keeps its data; adding `-v` deletes the data.
 
