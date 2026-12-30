@@ -8,7 +8,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-# Commands run by hand or before the site starts: migrations and sample data.
+# Commands run by hand or before the site starts: migrations, sample data, the admin account.
 FROM base AS tools
 ENV NODE_ENV=production
 COPY package.json package-lock.json .npmrc ./
