@@ -2,7 +2,7 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** in progress. Anyone can browse and search the recipes by category and by person, the admin can sign in with a second step and invite family members, and contributors can add recipes and people, as drafts or published. Signed-in family members can comment, rate recipes and keep private favorites.
+**Status:** in progress. Anyone can browse and search the recipes by category and by person, the admin can sign in with a second step and invite family members, and contributors can add recipes and people, as drafts or published. Signed-in family members can comment, rate recipes and keep private favorites. Whoever entered a recipe can delete it, and the admin can restore it for 30 days.
 
 ## Run it on your computer
 
@@ -26,6 +26,8 @@ docker compose run --rm create-admin
 ```
 
 The admin invites everyone else on the site, under **Accounts**. That page also makes password reset links, changes roles and disables accounts. The site sends no email: copy each link and send it yourself. An invite works once, for 7 days; a reset link works once, for 1 hour.
+
+A deleted recipe waits in the **Trash**, which the admin opens from the contents. The site removes it for good after 30 days: it checks when it starts and then once a day.
 
 An admin who is locked out can get a reset link on the server. This asks for the account's email and prints the link:
 
