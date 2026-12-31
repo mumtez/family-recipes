@@ -25,11 +25,12 @@ Names follow `GLOSSARY.md`. Add files of your own rather than growing shared one
 | Deleting, restoring and removing recipes for good, and the daily run that does the last | `lib/queries/trash.ts`, `lib/empty-trash.ts` |
 | Checking and resizing an uploaded photo, and saving it: its files and its row, or neither | `lib/make-photo.ts`, `lib/add-photo.ts` |
 | Sizes, limits and problems of photos | `lib/photo-rules.ts` |
+| How long the trash keeps a recipe | `lib/trash-rules.ts` |
 | The form that sends photos, what receives them, and how a page shows one | `app/(book)/photos/` |
 | The only address that serves photos | `app/photos/[id]/[size]/route.ts` |
 | Rate limits, stored in the database, and the visitor's address for them | `lib/rate-limit.ts`, `lib/client-address.ts` |
 | Required settings, checked at startup | `lib/settings.ts` |
-| Schema changes: `NN0_short_name.sql`, `NN` being the ticket. Never edit one that is merged | `db/migrations/` |
+| Schema changes: `NN0_short_name.sql`, then `NN1_`, `NN2_` and so on, `NN` being the ticket. Never edit one that is merged | `db/migrations/` |
 | Commands run on the server | `db/`, `scripts/` |
 
 Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the same files directly.
@@ -38,29 +39,30 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 
 - **Queries:** only `lib/queries/` holds SQL. Values are always parameters. Queries do not decide permissions; callers pass in what the permissions module allows. Changes that belong together go in one `transaction()`. Lock the account's row first, so that two of them cannot block each other.
 - **Changing a recipe's text:** only through `lib/queries/recipe-versions.ts`, which keeps the version before and refuses a change that started from an older one.
+- **Changing a person:** only through `changePerson()`, which refuses a change that started from an older version.
 - **Permissions:** pages, actions and handlers ask `lib/permissions.ts` and never compare roles or statuses themselves. Hiding a button is not a check. What someone may not know about is a 404, not a 403. `proxy.ts` never decides permissions.
-- **Admin pages:** every page, title and action under `app/admin/` calls `requireAdmin()` first. A layout is not a check.
-- **Changes:** every Server Action and every Route Handler that changes something does these in order: permission check, validation, query. `proxy.ts` has already refused anything from another site with a 403, so never narrow its matcher: only the two addresses that receive photos are outside it, because Next keeps every request that passes through it in memory. Those call `refuseOtherSites()` first. GET requests change nothing.
-- **Sessions:** only `startSession()` signs anyone in, after everything the account must prove is proven. Give it the stored password hash that was checked: it starts nothing if that has changed since, and then returns false. Whatever is added for a proven password calls `holdAccount()` first, in the same transaction. Whatever changes an account's role, access or password ends its sessions and pending sign-ins in the same transaction. Hold a half-finished sign-in in a record of its own, never in a session.
+- **Admin pages:** every page, title and action under `app/admin/` calls `requireAdmin()` first, with its rule from the permissions module if it is not about accounts. A layout is not a check.
+- **Changes:** every Server Action and every Route Handler that changes something does these in order: permission check, validation, query. `proxy.ts` has already refused anything from another site with a 403, so never narrow its matcher: only two things are outside it: Next's own files under `_next/static/`, which nothing can change, and the two addresses that receive photos, because Next keeps every request that passes through it in memory. Those two call `refuseOtherSites()` first. GET requests change nothing.
+- **Sessions:** only `startSession()` signs anyone in, after everything the account must prove is proven. Give it the stored password hash that was checked: it starts nothing if that has changed since, and then returns false. Whatever is added for a proven password calls `holdAccount()` first, in the same transaction. Whatever changes an account's role, access or password ends its sessions and pending sign-ins in the same transaction, with `endSignIns()`. Hold a half-finished sign-in in a record of its own, never in a session.
 - **Rate limits:** call `takeAttempt()` before the costly or guessable work, and `giveBackAttempt()` after a success if only failures should count. Every limit ends by itself, and one stranger must not be able to use up someone else's.
 - **People:** to a visitor, a person exists only once a recipe of theirs is published. Pass `canSeeEveryPerson()` to the queries for people.
 - **Deleted recipes:** the database hides them from every query except those that run in `withTrash()` from `lib/queries/trash.ts`. Nothing hides what belongs to a recipe, such as a comment, so join `recipes` when you look it up by its own number. Add new pages and forms to the lists in `tests/http/deleted-recipe.test.ts`. The tests connect as the owner, who sees everything.
 - **Photos:** after deleting photos, or recipes or people that may have some, call `removeLoosePhotoFiles()` once it is committed. The database lists their files as the rows go. Never delete a photo's files yourself.
 - **After a change** to recipes or people, call `revalidatePath("/", "layout")`: the contents beside every page show them.
-- **Forms:** use `useActionState`, and return what was typed (never a password) with the problem, so forms also work before scripts load.
+- **Forms:** use `useActionState`, and return what was typed (never a password) with the problem, so forms also work before scripts load. A form with nothing to type, and nothing that can go wrong that its page could show, may be a plain action.
 - **Input:** treat addresses, forms and files as hostile, and check them on the server with `safeParse(Object.fromEntries(formData))`. Store plain text and let React escape it.
 - **Styles:** no `style` attributes, inline scripts or outside addresses; the Content Security Policy blocks them. Use a CSS module and the colours in `app/globals.css`. If a feature needs a wider policy, widen one directive in `proxy.ts` and say why.
 - **Links inside the book** use `CurrentLink`, which keeps the search and filters in the address.
 - **Text people typed** gets `dir="auto"`. Arabic-only fields get `lang="ar" dir="rtl"`. Use logical CSS such as `padding-inline-start`.
 - **Controls** are at least 44 pixels high, work by keyboard and have visible labels.
 - **Secrets** come from the environment. Never log values, tokens or passwords.
-- **Dependencies** are pinned to exact versions, and images and GitHub Actions to a digest or commit.
+- **Dependencies** are pinned to exact versions, and images and GitHub Actions to a digest or commit. Debian packages are not pinned: old versions leave Debian's archive, and the build would fail.
 - **Comments** say why, not what.
 
 ## Tests
 
 - Test the running site: `tests/http/` with `request()`, and `tests/browser/` for what only a browser can show. No unit tests and no mocks.
-- Name a test after what a person can see or do. Check the response, not the database.
+- Name a test after what a person can see or do. Check the response, and ask the database only when no page shows the result.
 - Set up rows with `tests/support/data.ts`. All tests share one database, so each makes its own rows with `unique()` names and never empties a table.
 - Send forms with `submitForm(page, button, fields)` from `tests/support/forms.ts`. It works for actions and handlers.
 - Fill in the recipe form with `tests/support/recipe-form.ts`, which also reads back what it holds and its problems.
