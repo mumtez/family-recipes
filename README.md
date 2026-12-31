@@ -2,7 +2,7 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** in progress. Anyone can browse and search the recipes by category and by person, and the admin can sign in with a second step.
+**Status:** in progress. Anyone can browse and search the recipes by category and by person, and the admin can sign in with a second step and invite family members.
 
 ## Run it on your computer
 
@@ -23,6 +23,14 @@ To make an admin account, run this and answer its questions. There is no sign-up
 
 ```sh
 docker compose run --rm create-admin
+```
+
+The admin invites everyone else on the site, under **Accounts**. That page also makes password reset links, changes roles and disables accounts. The site sends no email: copy each link and send it yourself. An invite works once, for 7 days; a reset link works once, for 1 hour.
+
+An admin who is locked out can get a reset link on the server. This asks for the account's email and prints the link:
+
+```sh
+docker compose run --rm create-reset-link
 ```
 
 Sign in with Chrome, Edge or Firefox: Safari does not keep secure cookies from a local address without HTTPS.

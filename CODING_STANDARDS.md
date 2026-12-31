@@ -17,6 +17,8 @@ Names follow `GLOSSARY.md`. Add files of your own rather than growing shared one
 | A right password that still owes a code, which gives no access | `lib/pending-sign-in.ts` |
 | Authenticator codes and recovery codes | `lib/second-step.ts` |
 | Encrypting the few secrets that must be readable again | `lib/secrets.ts` |
+| Invite and reset links, and the form behind them | `lib/links.ts`, `app/choose-password.tsx` |
+| The gate for everything under `/admin` | `app/admin/gate.ts` |
 | Rate limits, stored in the database, and the visitor's address for them | `lib/rate-limit.ts`, `lib/client-address.ts` |
 | Required settings, checked at startup | `lib/settings.ts` |
 | Schema changes: `NN0_short_name.sql`, `NN` being the ticket. Never edit one that is merged | `db/migrations/` |
@@ -26,10 +28,11 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 
 ## Rules
 
-- **Queries:** only `lib/queries/` holds SQL. Values are always parameters. Queries do not decide permissions; callers pass in what the permissions module allows.
+- **Queries:** only `lib/queries/` holds SQL. Values are always parameters. Queries do not decide permissions; callers pass in what the permissions module allows. Changes that belong together go in one `transaction()`. Lock the account's row first, so that two of them cannot block each other.
 - **Permissions:** pages, actions and handlers ask `lib/permissions.ts` and never compare roles or statuses themselves. Hiding a button is not a check. What someone may not know about is a 404, not a 403. `proxy.ts` never decides permissions.
+- **Admin pages:** every page, title and action under `app/admin/` calls `requireAdmin()` first. A layout is not a check.
 - **Changes:** every Server Action and every Route Handler that changes something does these in order: permission check, validation, query. `proxy.ts` has already refused anything from another site with a 403, so never narrow its matcher. GET requests change nothing.
-- **Sessions:** only `startSession()` signs anyone in, after everything the account must prove is proven. Hold a half-finished sign-in in a record of its own, never in a session.
+- **Sessions:** only `startSession()` signs anyone in, after everything the account must prove is proven. Whatever changes an account's role, access or password ends its sessions and pending sign-ins in the same transaction. Hold a half-finished sign-in in a record of its own, never in a session.
 - **Rate limits:** call `takeAttempt()` before the costly or guessable work, and `giveBackAttempt()` after a success if only failures should count. Every limit ends by itself, and one stranger must not be able to use up someone else's.
 - **Forms:** use `useActionState`, and return what was typed (never a password) with the problem, so forms also work before scripts load.
 - **Input:** treat addresses, forms and files as hostile, and check them on the server with `safeParse(Object.fromEntries(formData))`. Store plain text and let React escape it.
