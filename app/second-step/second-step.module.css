@@ -1,0 +1,25 @@
+.page h2 {
+  margin-top: 2rem;
+}
+
+.qr {
+  display: block;
+  width: min(100%, 16rem);
+  margin-top: 1rem;
+  background: #fff;
+  fill: #000;
+}
+
+.secret code,
+.recoveryCodes code {
+  color: var(--ink);
+  font: 1.125rem/1.6 ui-monospace, Menlo, Consolas, monospace;
+}
+
+.recoveryCodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.25rem 2rem;
+  max-width: 32rem;
+  margin: 1.5rem 0;
+}

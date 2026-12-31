@@ -17,7 +17,8 @@ test.each(["member", "contributor", "admin"] as const)("a %s signs in and sees t
   const response = await signIn(account.email);
 
   expect(response.status).toBe(303);
-  expect(response.headers.get("Location")).toBe("/");
+  // An admin has a second step to set up first.
+  expect(response.headers.get("Location")).toBe(role === "admin" ? "/second-step" : "/");
   const html = await page({ Cookie: sessionCookie(response) });
   expect(html).toContain(account.display_name);
   expect(html).toContain("Sign out");

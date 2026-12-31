@@ -1,0 +1,14 @@
+.recovery {
+  margin-top: 2rem;
+}
+
+.recovery summary {
+  width: fit-content;
+  padding-block: 0.5rem;
+  color: var(--leaf);
+  cursor: pointer;
+}
+
+.recovery form {
+  margin-top: 0;
+}

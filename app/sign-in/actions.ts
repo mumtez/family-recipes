@@ -3,6 +3,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { clientAddress } from "#lib/client-address.ts";
+import { startPendingSignIn } from "#lib/pending-sign-in.ts";
+import { mustSetUpSecondStep } from "#lib/permissions.ts";
 import { startSession } from "#lib/session.ts";
 import { checkPassword } from "#lib/sign-in.ts";
 import { signInForm } from "#lib/validation/sign-in.ts";
@@ -25,7 +27,11 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
   const check = await checkPassword(form.data.email, form.data.password, address);
   if (typeof check === "string") return { email, problem: problems[check] };
 
-  // The password is proven and nobody is signed in yet, so a second step can go here.
+  // Whoever has a second step is not signed in until app/sign-in/code/ has checked a code.
+  if (check.hasSecondStep) {
+    await startPendingSignIn(check.accountId);
+    redirect("/sign-in/code");
+  }
   await startSession(check.accountId);
-  redirect("/");
+  redirect(mustSetUpSecondStep({ role: check.role, provedSecondStep: false }) ? "/second-step" : "/");
 }
