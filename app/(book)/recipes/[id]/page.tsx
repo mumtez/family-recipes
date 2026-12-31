@@ -10,6 +10,7 @@ import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
 import { CurrentLink } from "../../current-link.tsx";
 import { Comments } from "./comments/comments.tsx";
+import { DeleteRecipe } from "./delete/delete-recipe.tsx";
 import { Favorite } from "./favorite/favorite.tsx";
 import { AverageRating } from "./rating/average-rating.tsx";
 import { YourRating } from "./rating/your-rating.tsx";
@@ -103,6 +104,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
       <YourRating recipeId={recipe.id} />
       <Favorite recipeId={recipe.id} />
       <Comments recipeId={recipe.id} />
+      <DeleteRecipe recipe={recipe} />
     </BookPage>
   );
 }

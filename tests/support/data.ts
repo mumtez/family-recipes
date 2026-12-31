@@ -45,6 +45,7 @@ type RecipeValues = {
   steps?: string[];
   notes?: string | null;
   status?: "draft" | "published";
+  entered_by?: number;
 };
 
 /** A published recipe from a new person, unless told otherwise. */

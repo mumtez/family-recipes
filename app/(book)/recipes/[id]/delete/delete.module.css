@@ -1,0 +1,23 @@
+.delete {
+  max-width: 37rem;
+  margin-top: 2.5rem;
+}
+
+.delete summary {
+  width: fit-content;
+  padding-block: 0.5rem;
+  color: var(--leaf);
+  cursor: pointer;
+}
+
+.delete button {
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  padding: 0.25rem 1.5rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--leaf);
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
