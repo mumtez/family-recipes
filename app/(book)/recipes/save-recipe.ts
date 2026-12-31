@@ -15,7 +15,15 @@ export type RecipeFormState = {
   problems: RecipeProblems;
   /** Set when something other than a field is in the way. */
   message?: string;
+  /** For a recipe being changed: the version on the screen, and what it was when the form opened. */
+  version?: number;
+  status?: RecipeStatus;
+  /** Set when someone changed the recipe while this form was open. */
+  newer?: Newer;
 };
+
+/** The newest version, for someone whose copy is older. */
+export type Newer = { version: number; status: RecipeStatus; changedAt: string; changedBy: string };
 
 /** What was typed, as it goes back into the form. */
 export function readTyped(formData: FormData): TypedRecipe {
@@ -39,7 +47,7 @@ export const signedOut =
 export async function saveRecipe(
   typed: TypedRecipe,
   formData: FormData,
-  save: (recipe: RecipeText) => Promise<number | "no such person">,
+  save: (recipe: RecipeText) => Promise<number | "no such person" | Newer>,
   unsaid: RecipeStatus = "draft",
 ): Promise<RecipeFormState> {
   const asked = formData.get("status");
@@ -48,6 +56,7 @@ export async function saveRecipe(
 
   const saved = await save(checked.recipe);
   if (saved === "no such person") return { typed, problems: { person: unknownPerson } };
+  if (typeof saved === "object") return { typed, problems: {}, newer: saved };
   revalidatePath("/", "layout");
   redirect(`/recipes/${saved}`);
 }

@@ -34,6 +34,12 @@
   font-weight: 600;
 }
 
+.inText {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
 .field input,
 .field select,
 .field textarea {

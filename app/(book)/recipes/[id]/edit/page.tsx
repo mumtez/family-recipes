@@ -54,6 +54,7 @@ export default async function EditRecipePage({ params }: PageProps<"/recipes/[id
         people={await listPeople({ everyone: true })}
         typed={asTyped(recipe)}
         recipeId={recipe.id}
+        version={recipe.version}
         status={recipe.status}
       />
     </BookPage>

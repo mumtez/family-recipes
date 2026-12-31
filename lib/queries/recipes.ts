@@ -21,6 +21,8 @@ export type Recipe = {
   status: RecipeStatus;
   /** The account that typed it in, if any. */
   enteredBy: number | null;
+  /** 1 when it was entered, and one more with each change. */
+  version: number;
 };
 
 export async function findRecipe(id: number, statuses: RecipeStatus[]): Promise<Recipe | undefined> {
@@ -28,7 +30,7 @@ export async function findRecipe(id: number, statuses: RecipeStatus[]): Promise<
     `SELECT recipes.id, title, arabic_title AS "arabicTitle",
             person_id AS "personId", people.name AS "personName", category, description,
             servings, prep_minutes AS "prepMinutes", cook_minutes AS "cookMinutes",
-            ingredients, steps, notes, status, entered_by AS "enteredBy"
+            ingredients, steps, notes, status, entered_by AS "enteredBy", version
        FROM recipes
        JOIN people ON people.id = recipes.person_id
       WHERE recipes.id = $1 AND status = ANY ($2)`,
@@ -124,18 +126,16 @@ export type RecipeText = {
   status: RecipeStatus;
 };
 
-/** Adds the person if they are new. Returns undefined if they are neither new nor on the site. */
-async function personOf({ from }: RecipeText, query: Query): Promise<number | undefined> {
-  if ("newPerson" in from) return addPerson(from.newPerson, query);
-  // Locked, so that the person cannot be deleted before the recipe is saved.
-  const [person] = await query<{ id: number }>("SELECT id FROM people WHERE id = $1 FOR KEY SHARE", [from.personId]);
-  return person?.id;
+/** Whether there is such a person. Inside a transaction, they cannot be deleted before the end. */
+export async function holdPerson(query: Query, id: number): Promise<boolean> {
+  return (await query("SELECT id FROM people WHERE id = $1 FOR KEY SHARE", [id])).length > 0;
 }
 
-const columns = `person_id, title, arabic_title, category, description, servings, prep_minutes, cook_minutes,
+/** The columns with a recipe's text, in the order of `valuesOf`. */
+export const columns = `person_id, title, arabic_title, category, description, servings, prep_minutes, cook_minutes,
   ingredients, steps, notes, status`;
 
-const valuesOf = (personId: number, recipe: RecipeText) => [
+export const valuesOf = (personId: number, recipe: RecipeText) => [
   personId,
   recipe.title,
   recipe.arabicTitle,
@@ -153,29 +153,15 @@ const valuesOf = (personId: number, recipe: RecipeText) => [
 /** Adds a recipe, and its person if they are new: both or neither. */
 export function addRecipe(recipe: RecipeText, enteredBy: number): Promise<number | "no such person"> {
   return transaction(async (query) => {
-    const personId = await personOf(recipe, query);
-    if (personId === undefined) return "no such person";
+    const { from } = recipe;
+    if ("personId" in from && !(await holdPerson(query, from.personId))) return "no such person";
+    const personId = "personId" in from ? from.personId : await addPerson(from.newPerson, query);
     const [added] = await query<{ id: number }>(
-      `INSERT INTO recipes (${columns}, entered_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+      `INSERT INTO recipes (${columns}, entered_by, changed_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13) RETURNING id`,
       [...valuesOf(personId, recipe), enteredBy],
     );
     if (!added) throw new Error("The recipe was not added");
     return added.id;
-  });
-}
-
-/** Changes a recipe, and adds its person if they are new: both or neither. */
-export function changeRecipe(id: number, recipe: RecipeText): Promise<"changed" | "gone" | "no such person"> {
-  return transaction(async (query) => {
-    const found = await query("SELECT id FROM recipes WHERE id = $1 FOR UPDATE", [id]);
-    if (found.length === 0) return "gone";
-    const personId = await personOf(recipe, query);
-    if (personId === undefined) return "no such person";
-    await query(
-      `UPDATE recipes SET (${columns}) = ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) WHERE id = $13`,
-      [...valuesOf(personId, recipe), id],
-    );
-    return "changed";
   });
 }
