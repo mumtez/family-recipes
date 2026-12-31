@@ -2,6 +2,8 @@ import { z } from "zod";
 import { addressId } from "#lib/address-id.ts";
 import { categories } from "#lib/categories.ts";
 import type { RecipeText } from "#lib/queries/recipes.ts";
+import { personFields } from "#lib/validation/person.ts";
+import { count, isSeen, long, oneLine, orNull, short } from "#lib/validation/text.ts";
 
 /** The fields of the recipe form, in the order of the page. The names starting with "new" are for a new person. */
 export const recipeFields = [
@@ -34,24 +36,6 @@ export const unknownPerson = "Choose who it is from.";
 // The whole form has to stay well under the 1 MB that Next accepts, or it would answer with an
 // error page and lose what was typed.
 const LINES_MAX = 100;
-
-const count = (number: number) => number.toLocaleString("en");
-/** Something a reader can see, and not only spaces or characters that steer the layout. */
-const isSeen = (text: string) => /[^\p{C}\p{Z}\s]/u.test(text);
-const orNull = (text: string) => (isSeen(text) ? text : null);
-/** PostgreSQL text cannot hold a null character, and no recipe needs the other ones. */
-const withoutControls = (text: string) => text.replace(/[^\P{Cc}\t\n]/gu, "");
-const oneLine = (text: string) => withoutControls(text).replace(/\s+/g, " ").trim();
-
-const short = (longest: number) =>
-  z.string().transform(oneLine).pipe(z.string().max(longest, `Use at most ${count(longest)} characters.`));
-
-const long = (longest: number) =>
-  z
-    .string()
-    .transform((text) => withoutControls(text).trim())
-    .pipe(z.string().max(longest, `Use at most ${count(longest)} characters.`))
-    .transform(orNull);
 
 // Pasted lists often bring "1." or "•" along, and the page numbers the steps itself. An amount
 // is left alone: "1.5 cups", "1-2 onions", "1-inch piece".
@@ -112,10 +96,10 @@ const personForm = z.object({
 });
 
 const newPersonForm = z.object({
-  newName: short(60).refine(isSeen, "Enter their name."),
-  newArabicName: short(60).transform(orNull),
-  newRelation: short(100).transform(orNull),
-  newStory: long(5_000),
+  newName: personFields.name,
+  newArabicName: personFields.arabicName,
+  newRelation: personFields.relation,
+  newStory: personFields.story,
 });
 
 /** The recipe to save, or every problem with what was typed, each with its field. */

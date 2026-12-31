@@ -9,6 +9,7 @@ import { currentViewer } from "#lib/session.ts";
 import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
 import { RecipeLine } from "../../recipe-line.tsx";
+import { ChangeLink } from "./change-link.tsx";
 
 // Cached for one request, because the page and its title both need the person.
 const loadPerson = cache(async (id: string) => {
@@ -37,6 +38,7 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
           {person.story}
         </p>
       )}
+      <ChangeLink personId={person.id} />
 
       <h2>
         <bdi>{person.name}</bdi>’s recipes

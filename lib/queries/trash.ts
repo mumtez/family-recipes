@@ -5,7 +5,7 @@ import type { RecipeStatus } from "#lib/permissions.ts";
  * Runs statements that also see deleted recipes. The database hides those from every other
  * query: see db/migrations/090_trash.sql.
  */
-function withTrash<Result>(work: (query: Query) => Promise<Result>): Promise<Result> {
+export function withTrash<Result>(work: (query: Query) => Promise<Result>): Promise<Result> {
   return transaction(async (query) => {
     await query("SELECT set_config('recipes.with_trash', 'on', true)");
     return work(query);

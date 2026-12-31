@@ -58,6 +58,11 @@ export function canSeeEveryPerson(viewer: Viewer | undefined): boolean {
   return visibleRecipeStatuses(viewer).includes("draft");
 }
 
+/** Changing what the book says about a person, and deleting one who has no recipes. */
+export function canManagePeople(viewer: Viewer | undefined): boolean {
+  return canAdminister(viewer);
+}
+
 /** Entering a recipe, and adding the person it comes from when they are new. */
 export function canAddRecipes(viewer: Viewer | undefined): boolean {
   return viewer?.role === "contributor" || canAdminister(viewer);

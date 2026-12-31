@@ -125,3 +125,10 @@
   background: none;
   color: var(--leaf);
 }
+
+.confirm summary {
+  width: fit-content;
+  padding-block: 0.625rem;
+  color: var(--leaf);
+  cursor: pointer;
+}
