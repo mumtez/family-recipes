@@ -1,23 +1,23 @@
-import { setTimeout as sleep } from "node:timers/promises";
 import { expect, test } from "vitest";
 import { signInAs } from "../support/accounts.ts";
-import { createPerson, db, unique } from "../support/data.ts";
+import { createPerson, unique } from "../support/data.ts";
 import { decode, sendForm, openForm } from "../support/forms.ts";
 import { request } from "../support/http.ts";
 import { addRecipe, editRecipe, pageIn, problemsIn, readPage, savedAddress, typedIn } from "../support/recipe-form.ts";
 import { adminWithSecondStep } from "../support/second-step.ts";
+import { inThisOrder } from "../support/turns.ts";
 
-/** The author and the admin, who may both edit the author's recipe. */
+/** The contributor and the admin, who may both edit the contributor's recipe. */
 async function twoEditors(button: "Publish" | "Save as draft") {
-  const [author, admin] = await Promise.all([signInAs("contributor"), adminWithSecondStep()]);
+  const [contributor, admin] = await Promise.all([signInAs("contributor"), adminWithSecondStep()]);
   const typed = {
     title: unique("Lentil soup"),
     person: String((await createPerson()).id),
     ingredients: "1 cup lentils",
     steps: "Boil.",
   };
-  const address = savedAddress(await addRecipe(button, typed, { headers: author.headers }));
-  return { author, admin, typed, address };
+  const address = savedAddress(await addRecipe(button, typed, { headers: contributor.headers }));
+  return { contributor, admin, typed, address };
 }
 
 const warning = (html: string) =>
@@ -29,10 +29,10 @@ test.each([
 ] as const)(
   "after “%s”, someone who saves an older copy is told who changed it, keeps what they typed, and can save it on purpose",
   async (made, save, saveAnyway) => {
-    const { author, admin, typed, address } = await twoEditors(made);
+    const { contributor, admin, typed, address } = await twoEditors(made);
     const mine = { ...typed, title: unique("My soup"), ingredients: "3 cups lentils", notes: "Mine." };
     const edit = `${address}/edit`;
-    const form = await openForm(edit, save, { headers: author.headers });
+    const form = await openForm(edit, save, { headers: contributor.headers });
     savedAddress(await editRecipe(address, save, { ...typed, notes: "From the admin." }, { headers: admin.headers }));
 
     const refused = await sendForm(form, mine);
@@ -43,19 +43,19 @@ test.each([
     expect(warning(html)).toMatch(/\d{4} at \d+:\d\d/);
     expect(pageIn(html)).toMatch(new RegExp(`<a [^>]*href="${address}"[^>]*>See the recipe as it is now`));
     expect(typedIn(html)).toMatchObject(mine);
-    expect(await readPage(address, author.headers)).toContain("From the admin.");
+    expect(await readPage(address, contributor.headers)).toContain("From the admin.");
 
-    const again = await openForm(edit, saveAnyway, { headers: author.headers, html });
+    const again = await openForm(edit, saveAnyway, { headers: contributor.headers, html });
     expect(savedAddress(await sendForm(again, mine))).toBe(address);
-    const page = await readPage(address, author.headers);
+    const page = await readPage(address, contributor.headers);
     expect(page).toContain("Mine.");
     expect(page).not.toContain("From the admin.");
   },
 );
 
 test("a third change while deciding is not overwritten either", async () => {
-  const { author, admin, typed, address } = await twoEditors("Publish");
-  const { headers } = author;
+  const { contributor, admin, typed, address } = await twoEditors("Publish");
+  const { headers } = contributor;
   const form = await openForm(`${address}/edit`, "Save changes", { headers });
   await editRecipe(address, "Save changes", { ...typed, notes: "Second." }, { headers: admin.headers });
   const html = await (await sendForm(form, { ...typed, notes: "Mine." })).text();
@@ -68,8 +68,8 @@ test("a third change while deciding is not overwritten either", async () => {
 });
 
 test("a form that came back with a problem still knows which copy it started from", async () => {
-  const { author, admin, typed, address } = await twoEditors("Publish");
-  const { headers } = author;
+  const { contributor, admin, typed, address } = await twoEditors("Publish");
+  const { headers } = contributor;
   const form = await openForm(`${address}/edit`, "Save changes", { headers });
   await editRecipe(address, "Save changes", { ...typed, notes: "From the admin." }, { headers: admin.headers });
   const html = await (await sendForm(form, { ...typed, title: "" })).text();
@@ -81,8 +81,8 @@ test("a form that came back with a problem still knows which copy it started fro
 });
 
 test("someone who hid the recipe meanwhile is not undone by an older copy", async () => {
-  const { author, admin, typed, address } = await twoEditors("Publish");
-  const form = await openForm(`${address}/edit`, "Save changes", { headers: author.headers });
+  const { contributor, admin, typed, address } = await twoEditors("Publish");
+  const form = await openForm(`${address}/edit`, "Save changes", { headers: contributor.headers });
   await editRecipe(address, "Hide from visitors and save as a draft", typed, { headers: admin.headers });
 
   const html = await (await sendForm(form, { ...typed, notes: "Mine." })).text();
@@ -94,8 +94,8 @@ test("someone who hid the recipe meanwhile is not undone by an older copy", asyn
 });
 
 test("saving the same text twice is no conflict, and people are told when the other change was their own", async () => {
-  const { author, typed, address } = await twoEditors("Publish");
-  const { headers } = author;
+  const { contributor, typed, address } = await twoEditors("Publish");
+  const { headers } = contributor;
   const form = await openForm(`${address}/edit`, "Save changes", { headers });
   const mine = { ...typed, notes: "Mine." };
 
@@ -107,27 +107,22 @@ test("saving the same text twice is no conflict, and people are told when the ot
 test.each(["Publish", "Save as draft"] as const)(
   "after “%s”, only one of two changes sent at the same moment is saved, and the other person is warned",
   async (made) => {
-    const { author, admin, typed, address } = await twoEditors(made);
+    const { contributor, admin, typed, address } = await twoEditors(made);
     const save = made === "Publish" ? "Save changes" : "Save as draft";
     const forms = await Promise.all(
-      [author, admin].map(({ headers }) => openForm(`${address}/edit`, save, { headers })),
+      [contributor, admin].map(({ headers }) => openForm(`${address}/edit`, save, { headers })),
     );
 
-    // Holding the recipe makes both requests wait here, after any check that comes before the change.
-    const holder = await db.connect();
-    await holder.query("BEGIN");
-    await holder.query("SELECT FROM recipes WHERE id = $1 FOR UPDATE", [address.split("/")[2]]);
-    const sent = Promise.all(forms.map((form, index) => sendForm(form, { ...typed, notes: `Note ${index}.` })));
-    await sleep(1500);
-    await holder.query("COMMIT");
-    holder.release();
-    const answers = await sent;
+    const answers = await inThisOrder(
+      { recipes: Number(address.split("/")[2]) },
+      ...forms.map((form, index) => () => sendForm(form, { ...typed, notes: `Note ${index}.` })),
+    );
 
     expect(answers.map(({ status }) => status).sort()).toEqual([200, 303]);
     const winner = answers.findIndex(({ status }) => status === 303);
-    const page = await readPage(address, author.headers);
+    const page = await readPage(address, contributor.headers);
     expect(page).toContain(`Note ${winner}.`);
     const lost = await answers[1 - winner]?.text();
-    expect(warning(lost ?? "")).toContain([author, admin][winner]?.account.display_name);
+    expect(warning(lost ?? "")).toContain([contributor, admin][winner]?.account.display_name);
   },
 );

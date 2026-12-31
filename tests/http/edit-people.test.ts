@@ -1,7 +1,6 @@
-import { setTimeout as sleep } from "node:timers/promises";
 import { beforeAll, expect, test } from "vitest";
 import { headersOf, signInAs } from "../support/accounts.ts";
-import { createPerson, createRecipe, db, putInTrash, unique } from "../support/data.ts";
+import { createPerson, createRecipe, putInTrash, unique } from "../support/data.ts";
 import { decode, openForm, sendForm, submitForm } from "../support/forms.ts";
 import { request } from "../support/http.ts";
 import { alertIn } from "../support/links.ts";
@@ -9,6 +8,7 @@ import { fileNameOf, filesKept, openPhoto, photosOn, upload } from "../support/p
 import { jpeg } from "../support/pictures.ts";
 import { addRecipe, problemsIn, readPage, savedAddress, typedIn } from "../support/recipe-form.ts";
 import { adminWithSecondStep } from "../support/second-step.ts";
+import { inThisOrder } from "../support/turns.ts";
 
 let admin: Awaited<ReturnType<typeof adminWithSecondStep>>;
 beforeAll(async () => {
@@ -115,24 +115,10 @@ test.each(["recipe first", "deletion first"] as const)(
     const deletionForm = await deletion(person.id);
     const recipeForm = await openForm("/recipes/new", "Publish", { headers: author.headers });
 
-    // Holding the person makes both requests wait here, after any check that comes before the change.
-    const holder = await db.connect();
-    await holder.query("BEGIN");
-    await holder.query("SELECT FROM people WHERE id = $1 FOR UPDATE", [person.id]);
-    let added, deleted;
-    if (order === "recipe first") {
-      added = sendForm(recipeForm, typed);
-      await sleep(700);
-      deleted = sendForm(deletionForm);
-    } else {
-      deleted = sendForm(deletionForm);
-      await sleep(700);
-      added = sendForm(recipeForm, typed);
-    }
-    await sleep(700);
-    await holder.query("COMMIT");
-    holder.release();
-    const [recipe, removal] = await Promise.all([added, deleted]);
+    const add = () => sendForm(recipeForm, typed);
+    const remove = () => sendForm(deletionForm);
+    const answers = await inThisOrder({ people: person.id }, ...(order === "recipe first" ? [add, remove] : [remove, add]));
+    const [recipe, removal] = (order === "recipe first" ? answers : answers.toReversed()) as [Response, Response];
 
     expect([recipe.status, removal.status].sort()).toEqual([200, 303]);
     if (recipe.status === 303) expect(words(alertIn(await removal.text()) ?? "")).toContain("has 1 recipe in the book,");
