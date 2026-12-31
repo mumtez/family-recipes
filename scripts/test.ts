@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
+import { lockedLikeCompose } from "../tests/support/locked.ts";
 
 // The same database image as the site itself, so there is one place to update it.
 const postgresImage = /image: (postgres:\S+)/.exec(readFileSync("compose.yaml", "utf8"))?.[1];
@@ -93,8 +94,7 @@ async function startApp(): Promise<string> {
       docker(
         ...["run", "-d", "--name", appName, "--label", label, "--network", runId],
         ...["-p", `127.0.0.1:${port}:3000`],
-        // The same limit as in compose.yaml, so that a photo that needs more fails here first.
-        ...["-v", `${photosVolume}:/photos`, "--memory", "1500m", "--memory-swap", "1500m"],
+        ...["-v", `${photosVolume}:/photos`, ...lockedLikeCompose],
         ...["-e", `DATABASE_URL=${appDatabaseUrl}`],
         ...["-e", `APP_ORIGIN=${baseUrl}`],
         ...["-e", `SECRETS_KEY=${secretsKey}`],

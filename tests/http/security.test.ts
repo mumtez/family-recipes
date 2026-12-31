@@ -1,7 +1,9 @@
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { connect, type Socket } from "node:net";
 import { expect, test } from "vitest";
 import { createRecipe } from "../support/data.ts";
-import { request } from "../support/http.ts";
+import { baseUrl, request } from "../support/http.ts";
+import { containerAt, startSecondSite } from "../support/second-site.ts";
 
 test("every kind of response asks search engines not to index and carries the security headers", async () => {
   const recipe = await createRecipe();
@@ -71,5 +73,38 @@ function startAppWith(settings: string[]) {
     execFile("docker", args, { timeout: 20_000 }, (error, stdout, stderr) => {
       resolve({ exitCode: error ? error.code : 0, output: stdout + stderr });
     });
+  });
+}
+
+test("strangers cannot fill the site's memory by sending large requests", async () => {
+  // A site of its own, so that nothing else changes how much it uses.
+  const site = await startSecondSite();
+  const id = containerAt(site);
+  const megabytesUsed = () =>
+    Number(execFileSync("docker", ["exec", id, "cat", "/sys/fs/cgroup/memory.current"], { encoding: "utf8" })) / 1e6;
+  const before = megabytesUsed();
+
+  for (const path of ["/sign-in", "/recipes/1/photos/upload"]) {
+    const open = await Promise.all(Array.from({ length: 60 }, () => sendMostOf(site, path, 8_000_000)));
+    // Each has 8 MB under way, 480 together.
+    expect(megabytesUsed() - before, path).toBeLessThan(250);
+    for (const socket of open) socket.destroy();
+  }
+  expect((await fetch(`${site}/health`)).status).toBe(200);
+});
+
+/** Sends a request without its end, until all of it has left or the site stops taking it. */
+function sendMostOf(site: string, path: string, bytes: number): Promise<Socket> {
+  return new Promise((resolve) => {
+    const socket = connect(Number(new URL(site).port), "127.0.0.1");
+    // The site may answer and close at once, which is fine.
+    socket.on("error", () => resolve(socket)).on("close", () => resolve(socket));
+    socket.setTimeout(3000, () => resolve(socket));
+    socket.resume();
+    socket.write(
+      `POST ${path} HTTP/1.1\r\nHost: localhost\r\nOrigin: ${baseUrl}\r\nContent-Length: ${bytes + 1}\r\n` +
+        "Content-Type: application/x-www-form-urlencoded\r\n\r\n",
+    );
+    socket.write(Buffer.alloc(bytes, "a"), () => resolve(socket));
   });
 }

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { isFromThisSite } from "#lib/origin.ts";
+import { refuseOtherSites } from "#lib/origin.ts";
 
 const harmlessMethods = ["GET", "HEAD", "OPTIONS"];
 
@@ -9,9 +9,8 @@ const harmlessMethods = ["GET", "HEAD", "OPTIONS"];
 export function proxy(request: NextRequest) {
   // Here rather than in each action, because Next itself answers some of these with a 500
   // before the action runs, and does not check handlers at all.
-  if (!harmlessMethods.includes(request.method) && !isFromThisSite(request.headers)) {
-    return new NextResponse("This request did not come from this site.", { status: 403 });
-  }
+  const refusal = harmlessMethods.includes(request.method) ? undefined : refuseOtherSites(request.headers);
+  if (refusal) return refusal;
 
   const policy = contentSecurityPolicy(randomBytes(16).toString("base64"));
   // Next reads the nonce from the request's policy and puts it on its own scripts.
@@ -42,4 +41,9 @@ function contentSecurityPolicy(nonce: string): string {
   return directives.join("; ");
 }
 
-export const config = { matcher: "/((?!_next/static/).*)" };
+// Next keeps the whole body of every request that comes through here in memory, from anyone at all.
+// So photos, the only large ones, go around it: their handlers check the origin themselves, and
+// next.config.ts gives them a policy. Leave nothing else out.
+export const config = {
+  matcher: "/((?!_next/static/|recipes/[^/]+/photos/upload$|people/[^/]+/photo/upload$).*)",
+};

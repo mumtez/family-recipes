@@ -55,13 +55,17 @@ export async function receiveUpload(
 async function readFile(request: Request): Promise<Buffer | PhotoProblem> {
   // The stated length can be missing or wrong, so what arrives is counted too.
   const chunks: Uint8Array[] = [];
+  const most = PHOTO_BYTES_MAX + FORM_BYTES;
   let length = 0;
   try {
     for await (const chunk of request.body ?? []) {
       length += chunk.length;
-      if (length > PHOTO_BYTES_MAX + FORM_BYTES) return "too-large";
-      chunks.push(chunk);
+      if (length <= most) chunks.push(chunk);
+      else chunks.length = 0;
+      // Whoever is still sending cannot read the answer yet, so a little more is let through and dropped.
+      if (length > 3 * most) return "too-large";
     }
+    if (length > most) return "too-large";
     const headers = { "Content-Type": request.headers.get("Content-Type") ?? "" };
     const file = (await new Response(Buffer.concat(chunks), { headers }).formData()).get("photo");
     if (!(file instanceof File) || file.size === 0) return "missing";

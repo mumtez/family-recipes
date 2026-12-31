@@ -6,9 +6,10 @@ const config: NextConfig = {
   // We make our own photo sizes, and the optimizer has had serious security bugs.
   // Without the 0 it would still try to make a cache folder whenever someone asks for its address.
   images: { unoptimized: true, maximumDiskCacheSize: 0 },
-  // Next cuts a longer request short without a word. A photo has at most 15 MB, and the form
-  // around it a little more, so anything too large still arrives large enough to be refused.
-  experimental: { proxyClientMaxBodySize: "16mb" },
+  // How much of a request Next keeps in memory for proxy.ts, before anyone knows who sent it. It cuts
+  // off the rest without a word, so this is a little more than the 1 MB that a form may have: one that
+  // is too large still arrives large enough to be refused. Photos do not go through proxy.ts.
+  experimental: { proxyClientMaxBodySize: "1100kb" },
   // Headers that never change. The Content Security Policy is made per request in proxy.ts.
   headers: async () => [
     {
@@ -23,6 +24,11 @@ const config: NextConfig = {
         { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=()" },
       ],
     },
+    // The addresses that proxy.ts leaves out. They answer with no page.
+    ...["/recipes/:id/photos/upload", "/people/:id/photo/upload"].map((source) => ({
+      source,
+      headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" }],
+    })),
   ],
 };
 

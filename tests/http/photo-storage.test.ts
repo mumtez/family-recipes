@@ -112,11 +112,11 @@ test("when the database fails, no file stays, and the next try works", async () 
 
 test("when the files cannot be written, no photo stays, and the next try works", async () => {
   const recipe = await newRecipe();
-  docker("exec", "-u", "root", container, "chown", "root", "/own");
+  docker("exec", container, "chmod", "500", "/own");
   try {
     expect(await send(recipe)).toBe("failed");
   } finally {
-    docker("exec", "-u", "root", container, "chown", "node", "/own");
+    docker("exec", container, "chmod", "700", "/own");
   }
   expect(await photosOf(recipe)).toBe(0);
   expect(files()).toEqual([]);
