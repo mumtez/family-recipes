@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import styles from "./contents.module.css";
+import { CurrentLink } from "./current-link.tsx";
 
 /**
  * The contents are the main thing on the home page and navigation everywhere else.
@@ -40,7 +40,7 @@ export function ContentsPane({ children }: { children: ReactNode }) {
         <h1>Our family’s recipes</h1>
       ) : (
         <p className={styles.title}>
-          <Link href="/">Our family’s recipes</Link>
+          <CurrentLink href="/">Our family’s recipes</CurrentLink>
         </p>
       )}
       {children}

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { headersOf, signInAs } from "../support/accounts.ts";
-import { createPerson, createRecipe, db, insert, putInTrash, unique } from "../support/data.ts";
+import { addEarlierVersion, createPerson, createRecipe, db, insert, putInTrash, unique } from "../support/data.ts";
 import { submitForm } from "../support/forms.ts";
 import { request } from "../support/http.ts";
 import { uploadTo } from "../support/photos.ts";
@@ -49,6 +49,11 @@ test.each(readers)("for a %s a deleted recipe is gone from every page", async (w
   if (who !== "visitor" && who !== "admin with only a password") {
     if (id !== undefined) await insertFavorite(id, recipe.id);
     if (id !== undefined) places.favorites = "/?favorites=yes";
+  }
+  if (who === "admin") {
+    await addEarlierVersion(recipe);
+    places.versions = `/recipes/${recipe.id}/versions`;
+    places["earlier version"] = `/recipes/${recipe.id}/versions/1`;
   }
   // What was searched for is still in the search field.
   const read = async (path: string) => {
@@ -109,6 +114,9 @@ const changes: { button: string; fields?: Record<string, string>; draft?: true; 
   { button: "Move later", page: "/photos" },
   { button: "Save caption", fields: { caption: "Too late" }, page: "/photos" },
   { button: "Remove photo", page: "/photos" },
+  { button: "Save changes", fields: { title: "Too late" }, page: "/edit" },
+  { button: "Hide from visitors and save as a draft", page: "/edit" },
+  { button: "Restore this version", page: "/versions/1" },
 ];
 
 test.each(changes)("“$button” on a page that was open answers “not found” once the recipe is deleted", async ({ button, fields, draft, page = "" }) => {
@@ -118,9 +126,11 @@ test.each(changes)("“$button” on a page that was open answers “not found�
   await db.query("INSERT INTO ratings (account_id, recipe_id, stars) VALUES ($1, $2, 3)", [account.id, recipe.id]);
   await insertFavorite(account.id, recipe.id);
   if (page === "/photos") for (let sent = 0; sent < 2; sent++) await uploadTo(recipe, await jpeg(), headers);
+  await addEarlierVersion(recipe);
   const everything = async () => {
     const { rows } = await db.query(
       `SELECT to_jsonb(recipes) - 'deleted_at' AS recipe, (SELECT jsonb_agg(comments) FROM comments WHERE recipe_id = $1) AS comments,
+              (SELECT jsonb_agg(recipe_versions) FROM recipe_versions WHERE recipe_id = $1) AS versions,
               (SELECT jsonb_agg(photos) FROM photos WHERE recipe_id = $1) AS photos,
               (SELECT jsonb_agg(ratings) FROM ratings WHERE recipe_id = $1) AS ratings,
               (SELECT jsonb_agg(favorites) FROM favorites WHERE recipe_id = $1) AS favorites

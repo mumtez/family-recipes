@@ -4,7 +4,8 @@ const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   // We make our own photo sizes, and the optimizer has had serious security bugs.
-  images: { unoptimized: true },
+  // Without the 0 it would still try to make a cache folder whenever someone asks for its address.
+  images: { unoptimized: true, maximumDiskCacheSize: 0 },
   // Next cuts a longer request short without a word. A photo has at most 15 MB, and the form
   // around it a little more, so anything too large still arrives large enough to be refused.
   experimental: { proxyClientMaxBodySize: "16mb" },

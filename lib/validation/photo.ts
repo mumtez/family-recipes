@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { rowId } from "#lib/validation/fields.ts";
-import { orNull, short } from "#lib/validation/recipe.ts";
+import { orNull, short } from "#lib/validation/text.ts";
 
 export const photoChoice = z.object({ photoId: rowId });
 export const photoMove = z.object({ photoId: rowId, move: z.enum(["main", "earlier", "later"]) });

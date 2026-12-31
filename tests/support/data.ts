@@ -67,3 +67,14 @@ export async function putInTrash(recipe: { id: number }, deletedBy: { id: number
     [recipe.id, deletedBy.id, daysAgo],
   );
 }
+
+/** Gives a recipe a version before the one it has now, with this title. */
+export async function addEarlierVersion(recipe: { id: number }, title = unique("Earlier title")) {
+  await db.query(
+    `INSERT INTO recipe_versions (recipe_id, version, changed_at, person_name, person_id, title, ingredients, steps, status)
+     SELECT recipes.id, version, changed_at, people.name, person_id, $2, ingredients, steps, status
+       FROM recipes JOIN people ON people.id = person_id WHERE recipes.id = $1`,
+    [recipe.id, title],
+  );
+  await db.query("UPDATE recipes SET version = version + 1 WHERE id = $1", [recipe.id]);
+}

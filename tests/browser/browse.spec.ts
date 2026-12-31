@@ -56,7 +56,7 @@ test("the contents keep their place when a recipe opens beside them", async ({ p
 
 test("a visitor can open a recipe and reach its text with only a keyboard", async ({ page }, { project }) => {
   await page.goto("/");
-  const line = page.getByRole("main").getByRole("link", { name: "Lentil soup" }).first();
+  const line = page.getByRole("main").getByRole("link").filter({ has: page.getByText("Lentil soup", { exact: true }) });
   for (let presses = 0; presses < 300; presses++) {
     await page.keyboard.press("Tab");
     if (await line.evaluate((link) => link === document.activeElement)) break;

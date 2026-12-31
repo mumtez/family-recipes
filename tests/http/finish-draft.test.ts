@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { headersOf, signInAs } from "../support/accounts.ts";
 import { createPerson, createRecipe, db, unique } from "../support/data.ts";
 import { request } from "../support/http.ts";
-import { addRecipe, changeDraft, problemsIn, readPage, savedAddress, typedIn } from "../support/recipe-form.ts";
+import { addRecipe, editRecipe, problemsIn, readPage, savedAddress, typedIn } from "../support/recipe-form.ts";
 import { adminWithSecondStep } from "../support/second-step.ts";
 
 const basics = { ingredients: "1 cup test rice", steps: "Cook the rice." };
@@ -23,11 +23,11 @@ test("the author opens a draft, adds what is missing and publishes it", async ()
   const form = typedIn(await (await request(`${address}/edit`, { headers })).text());
   expect(form).toMatchObject({ ...typed, ingredients: "", steps: "", servings: "" });
 
-  const missing = await (await changeDraft(address, "Publish", form, { headers })).text();
+  const missing = await (await editRecipe(address, "Publish", form, { headers })).text();
   expect(Object.keys(problemsIn(missing))).toEqual(["ingredients", "steps"]);
   expect((await request(address)).status).toBe(404);
 
-  const published = await changeDraft(address, "Publish", { ...form, ...basics }, { headers });
+  const published = await editRecipe(address, "Publish", { ...form, ...basics }, { headers });
 
   expect(savedAddress(published)).toBe(address);
   const page = await readPage(address);
@@ -55,7 +55,7 @@ test("the form for a draft holds everything that was saved, and saving it again 
   const open = async () => typedIn(await (await request(`${address}/edit`, { headers })).text());
   expect(await open()).toMatchObject(typed);
 
-  await changeDraft(address, "Save as draft", await open(), { headers });
+  await editRecipe(address, "Save as draft", await open(), { headers });
 
   expect(await open()).toMatchObject(typed);
   expect((await request(address)).status).toBe(404);
@@ -65,7 +65,7 @@ test("a draft can move to someone new", async () => {
   const { author, typed, address } = await authorWithDraft();
   const newName = unique("Teta New");
 
-  await changeDraft(address, "Save as draft", { ...typed, person: "new", newName }, { headers: author.headers });
+  await editRecipe(address, "Save as draft", { ...typed, person: "new", newName }, { headers: author.headers });
 
   expect(await readPage(address, author.headers)).toContain(newName);
 });
@@ -79,7 +79,7 @@ test("the admin publishes a draft someone else entered, and one that no account 
     [address, typed],
     [`/recipes/${old.id}`, { title: old.title, person: String(old.person_id) }],
   ] as const) {
-    savedAddress(await changeDraft(path, "Publish", { ...fields, ...basics }, { headers }));
+    savedAddress(await editRecipe(path, "Publish", { ...fields, ...basics }, { headers }));
     expect((await request(path)).status).toBe(200);
   }
 });
@@ -93,7 +93,7 @@ test.each(["visitor", "member", "contributor", "admin with only a password"] as 
     expect((await request(`${address}/edit`, { headers })).status).toBe(404);
     expect(await readPage(address, headers)).not.toContain(`${address}/edit`);
     for (const button of ["Publish", "Save as draft"] as const) {
-      const response = await changeDraft(
+      const response = await editRecipe(
         address,
         button,
         { ...typed, ...basics, title: "Taken over" },
@@ -111,7 +111,7 @@ test("a contributor cannot reach another draft by changing the number in the for
   const theirs = await authorWithDraft();
 
   for (const recipeId of [theirs.address.split("/")[2] ?? "", "999999999", "abc", ""]) {
-    const response = await changeDraft(
+    const response = await editRecipe(
       mine.address,
       "Publish",
       { ...mine.typed, ...basics, recipeId },
@@ -127,15 +127,4 @@ test("someone who is no longer a contributor cannot change the drafts they enter
   await db.query("UPDATE accounts SET role = 'member' WHERE id = $1", [author.account.id]);
 
   expect((await request(`${address}/edit`, { headers: author.headers })).status).toBe(404);
-});
-
-test("a published recipe is not a draft to finish", async () => {
-  const { headers } = await adminWithSecondStep();
-  const recipe = await createRecipe();
-
-  expect((await request(`/recipes/${recipe.id}/edit`, { headers })).status).toBe(404);
-  expect(await readPage(`/recipes/${recipe.id}`, headers)).not.toContain("/edit");
-  for (const id of ["999999999", "abc"]) {
-    expect((await request(`/recipes/${id}/edit`, { headers })).status, id).toBe(404);
-  }
 });

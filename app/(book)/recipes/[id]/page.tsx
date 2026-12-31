@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addressId } from "#lib/address-id.ts";
-import { canChangePhotos, canFinishDraft, visibleRecipeStatuses } from "#lib/permissions.ts";
+import { visibleRecipeStatuses } from "#lib/permissions.ts";
 import { listRecipePhotos } from "#lib/queries/photos.ts";
 import { findRecipe } from "#lib/queries/recipes.ts";
 import { shownTitle } from "#lib/recipe-title.ts";
@@ -11,6 +11,7 @@ import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
 import { CurrentLink } from "../../current-link.tsx";
 import { PhotoFigure } from "../../photos/photo-figure.tsx";
+import { ChangeLinks } from "./change-links.tsx";
 import { Comments } from "./comments/comments.tsx";
 import { DeleteRecipe } from "./delete/delete-recipe.tsx";
 import { Favorite } from "./favorite/favorite.tsx";
@@ -44,7 +45,6 @@ function facts(servings: number | null, prepMinutes: number | null, cookMinutes:
 export default async function RecipePage({ params }: PageProps<"/recipes/[id]">) {
   const recipe = await loadRecipe((await params).id);
   const [mainPhoto, ...morePhotos] = await listRecipePhotos(recipe.id);
-  const viewer = await currentViewer();
   const summary = facts(recipe.servings, recipe.prepMinutes, recipe.cookMinutes);
 
   return (
@@ -56,20 +56,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
         </CurrentLink>
       </p>
       <AverageRating recipeId={recipe.id} />
-      {canFinishDraft(viewer, recipe) && (
-        <p>
-          <CurrentLink href={`/recipes/${recipe.id}/edit`} className={styles.finish}>
-            Finish this draft
-          </CurrentLink>
-        </p>
-      )}
-      {canChangePhotos(viewer, recipe) && (
-        <p>
-          <CurrentLink href={`/recipes/${recipe.id}/photos`} className={styles.finish}>
-            {mainPhoto ? "Change photos" : "Add photos"}
-          </CurrentLink>
-        </p>
-      )}
+      <ChangeLinks recipe={recipe} hasPhotos={mainPhoto !== undefined} />
       {mainPhoto && <PhotoFigure photo={mainPhoto} name={recipe.title} />}
       {recipe.description && (
         <p className={page.story} dir="auto">

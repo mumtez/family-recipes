@@ -10,9 +10,11 @@ Names follow `GLOSSARY.md`. Add files of your own rather than growing shared one
 | SQL, one file per subject, returning camelCase objects | `lib/queries/<subject>.ts` |
 | Every rule about who may see or do what | `lib/permissions.ts` |
 | Checks on what people type, one file per form (zod) | `lib/validation/<form>.ts` |
+| Rules for text that people type | `lib/validation/text.ts` |
 | Fields that several forms share, and the rules for a new account or password | `lib/validation/fields.ts`, `new-account.ts` |
 | The shared origin check, which `proxy.ts` runs on every change | `lib/origin.ts` |
 | The recipe form, and what reads, checks and saves it for each page that uses it | `app/(book)/recipes/recipe-form.tsx`, `save-recipe.ts`, `lib/validation/recipe.ts` |
+| Changing a recipe, its earlier versions, and restoring one | `lib/queries/recipe-versions.ts` |
 | Who is signed in (`currentViewer()`), and starting and ending sessions | `lib/session.ts` |
 | Checking an email and password | `lib/sign-in.ts` |
 | A right password that still owes a code, which gives no access | `lib/pending-sign-in.ts` |
@@ -35,13 +37,14 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 ## Rules
 
 - **Queries:** only `lib/queries/` holds SQL. Values are always parameters. Queries do not decide permissions; callers pass in what the permissions module allows. Changes that belong together go in one `transaction()`. Lock the account's row first, so that two of them cannot block each other.
+- **Changing a recipe's text:** only through `lib/queries/recipe-versions.ts`, which keeps the version before and refuses a change that started from an older one.
 - **Permissions:** pages, actions and handlers ask `lib/permissions.ts` and never compare roles or statuses themselves. Hiding a button is not a check. What someone may not know about is a 404, not a 403. `proxy.ts` never decides permissions.
 - **Admin pages:** every page, title and action under `app/admin/` calls `requireAdmin()` first. A layout is not a check.
 - **Changes:** every Server Action and every Route Handler that changes something does these in order: permission check, validation, query. `proxy.ts` has already refused anything from another site with a 403, so never narrow its matcher. GET requests change nothing.
 - **Sessions:** only `startSession()` signs anyone in, after everything the account must prove is proven. Whatever changes an account's role, access or password ends its sessions and pending sign-ins in the same transaction. Hold a half-finished sign-in in a record of its own, never in a session.
 - **Rate limits:** call `takeAttempt()` before the costly or guessable work, and `giveBackAttempt()` after a success if only failures should count. Every limit ends by itself, and one stranger must not be able to use up someone else's.
 - **People:** to a visitor, a person exists only once a recipe of theirs is published. Pass `canSeeEveryPerson()` to the queries for people.
-- **Deleted recipes:** the database hides them from every query except those in `lib/queries/trash.ts`. Nothing hides what belongs to a recipe, such as a comment, so join `recipes` when you look it up by its own number. Add new pages and forms to the lists in `tests/http/deleted-recipe.test.ts`. The tests connect as the owner, who sees everything.
+- **Deleted recipes:** the database hides them from every query except those that run in `withTrash()` from `lib/queries/trash.ts`. Nothing hides what belongs to a recipe, such as a comment, so join `recipes` when you look it up by its own number. Add new pages and forms to the lists in `tests/http/deleted-recipe.test.ts`. The tests connect as the owner, who sees everything.
 - **Photos:** after deleting photos, or recipes or people that may have some, call `removeLoosePhotoFiles()` once it is committed. The database lists their files as the rows go. Never delete a photo's files yourself.
 - **After a change** to recipes or people, call `revalidatePath("/", "layout")`: the contents beside every page show them.
 - **Forms:** use `useActionState`, and return what was typed (never a password) with the problem, so forms also work before scripts load.

@@ -31,14 +31,15 @@ export async function startSetUp(headers: Record<string, string>): Promise<strin
 /** Sets up the second step on the site, using up the current code. */
 export async function setUpSecondStep(headers: Record<string, string>) {
   const secret = await startSetUp(headers);
-  const response = await submitForm("/second-step", "Finish", { code: await codeFor(secret) }, { headers });
+  const usedCode = await codeFor(secret);
+  const response = await submitForm("/second-step", "Finish", { code: usedCode }, { headers });
   const recoveryCodes = recoveryCodesIn(await response.text());
-  return { secret, recoveryCodes, headers: { Cookie: sessionCookie(response) } };
+  return { secret, usedCode, recoveryCodes, headers: { Cookie: sessionCookie(response) } };
 }
 
 export const newAddress = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`;
 
-/** An admin whose second step is on. The code of this moment is used up by setting it up. */
+/** An admin whose second step is on. Setting it up used up `usedCode`. A moment later the app may show another. */
 export async function adminWithSecondStep() {
   const account = await createAccount("admin");
   const response = await submitForm("/sign-in", "Sign in", { email: account.email, password: testPassword });

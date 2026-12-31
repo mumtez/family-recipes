@@ -58,39 +58,38 @@ export function canSeeEveryPerson(viewer: Viewer | undefined): boolean {
   return visibleRecipeStatuses(viewer).includes("draft");
 }
 
+/** Changing what the book says about a person, and deleting one who has no recipes. */
+export function canManagePeople(viewer: Viewer | undefined): boolean {
+  return canAdminister(viewer);
+}
+
 /** Entering a recipe, and adding the person it comes from when they are new. */
 export function canAddRecipes(viewer: Viewer | undefined): boolean {
   return viewer?.role === "contributor" || canAdminister(viewer);
 }
 
 /**
- * Changing a draft's text and publishing it: whoever entered it, while they may still add
- * recipes, and the admin. `enteredBy` is null when no account entered it.
+ * Changing a recipe's text, publishing it and taking it back to a draft: whoever entered it,
+ * while they may still add recipes, and the admin. `enteredBy` is null when no account entered it.
  */
-export function canFinishDraft(
-  viewer: Viewer | undefined,
-  recipe: { status: RecipeStatus; enteredBy: number | null },
-): boolean {
-  if (recipe.status !== "draft" || !viewer) return false;
+export function canEditRecipe(viewer: Viewer | undefined, recipe: { enteredBy: number | null }): boolean {
+  if (!viewer) return false;
   return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
 }
 
-/**
- * Deleting a recipe, draft or published: whoever entered it, while they may still add recipes,
- * and the admin.
- */
+/** Deleting a recipe, draft or published: whoever may edit it. */
 export function canDeleteRecipe(viewer: Viewer | undefined, recipe: { enteredBy: number | null }): viewer is Viewer {
-  if (!viewer) return false;
-  return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
+  return canEditRecipe(viewer, recipe);
 }
 
-/**
- * Adding, ordering, captioning and removing a recipe's photos: whoever entered it, while they
- * may still add recipes, and the admin.
- */
+/** Reading the earlier versions of a recipe and restoring one. Whoever edits only writes new ones. */
+export function canRestoreVersions(viewer: Viewer | undefined): boolean {
+  return canAdminister(viewer);
+}
+
+/** Adding, ordering, captioning and removing a recipe's photos: whoever may edit it. */
 export function canChangePhotos(viewer: Viewer | undefined, recipe: { enteredBy: number | null }): boolean {
-  if (!viewer) return false;
-  return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
+  return canEditRecipe(viewer, recipe);
 }
 
 /** A person's photo: whoever entered a recipe of theirs, while they may still add recipes, and the admin. */

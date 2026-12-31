@@ -2,10 +2,12 @@
 
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import { categories } from "#lib/categories.ts";
+import type { RecipeStatus } from "#lib/permissions.ts";
 import type { PersonName } from "#lib/queries/people.ts";
 import type { TypedRecipe, RecipeField } from "#lib/validation/recipe.ts";
 import page from "../book-page.module.css";
 import styles from "./recipe-form.module.css";
+import { NewerNotice } from "./newer-notice.tsx";
 import type { RecipeFormState } from "./save-recipe.ts";
 
 type Props = {
@@ -15,17 +17,26 @@ type Props = {
   typed: TypedRecipe;
   /** The recipe being changed, or nothing for a new one. */
   recipeId?: number;
+  version?: number;
+  status?: RecipeStatus;
 };
 
 /** One page of fields in the order of the recipe page. It works before scripts load. */
-export function RecipeForm({ action, people, typed, recipeId }: Props) {
-  const [state, submit, isPending] = useActionState(action, { typed, problems: {} });
+export function RecipeForm({ action, people, typed, recipeId, version, status: openedAs = "draft" }: Props) {
+  const [state, submit, isPending] = useActionState(action, {
+    typed,
+    problems: {},
+    version,
+    status: openedAs,
+  });
+  const { newer } = state;
+  const status = newer?.status ?? state.status ?? openedAs;
   const form = useRef<HTMLFormElement>(null);
   const hasProblems = Object.keys(state.problems).length > 0;
 
   // The buttons are at the end of a long page, and the first problem may be out of sight above.
   useEffect(() => {
-    form.current?.querySelector<HTMLElement>(state.message ? "[role=alert]" : "[aria-invalid=true]")?.focus();
+    form.current?.querySelector<HTMLElement>(state.message || state.newer ? "[role=alert]" : "[aria-invalid=true]")?.focus();
   }, [state]);
 
   /** What every control has in common. React puts `defaultValue` back after each answer. */
@@ -59,14 +70,18 @@ export function RecipeForm({ action, people, typed, recipeId }: Props) {
   return (
     <form ref={form} action={submit} autoComplete="off" className={styles.form}>
       <p className={page.quiet}>
-        A title and a person are enough for a draft. To publish, add the ingredients and the method too.
+        {status === "draft"
+          ? "A title and a person are enough for a draft. To publish, add the ingredients and the method too."
+          : "Everyone who reads this recipe sees your changes as soon as you save them."}
       </p>
+      {newer && <NewerNotice newer={newer} recipeId={recipeId} isOtherStatus={newer.status !== state.status} />}
       {(state.message || hasProblems) && (
         <p role="alert" tabIndex={-1} className={styles.problem}>
           {state.message ?? "Not saved yet. The fields marked below need a change."}
         </p>
       )}
       {recipeId !== undefined && <input type="hidden" name="recipeId" value={recipeId} />}
+      {state.version !== undefined && <input type="hidden" name="version" value={state.version} />}
 
       {field("title", "Title", <input {...control("title")} dir="auto" aria-required />)}
       {field("arabicTitle", "Arabic title (optional)", <input {...control("arabicTitle")} lang="ar" dir="rtl" />)}
@@ -142,12 +157,25 @@ export function RecipeForm({ action, people, typed, recipeId }: Props) {
 
       {/* The first button is the one that Enter presses, so it is the one that is easy to undo. */}
       <div className={styles.buttons}>
-        <button name="status" value="draft" disabled={isPending} className={styles.draft}>
-          Save as draft
-        </button>
-        <button name="status" value="published" disabled={isPending}>
-          Publish
-        </button>
+        {status === "draft" ? (
+          <>
+            <button name="status" value="draft" disabled={isPending} className={styles.quiet}>
+              {newer ? "Save mine as a draft instead" : "Save as draft"}
+            </button>
+            <button name="status" value="published" disabled={isPending}>
+              {newer ? "Publish mine instead" : "Publish"}
+            </button>
+          </>
+        ) : (
+          <>
+            <button name="status" value="published" disabled={isPending}>
+              {newer ? "Save mine instead" : "Save changes"}
+            </button>
+            <button name="status" value="draft" disabled={isPending} className={styles.quiet}>
+              Hide from visitors and save as a draft
+            </button>
+          </>
+        )}
       </div>
       <p className={styles.hint}>Only people who are signed in can see a draft. Anyone can read a published recipe.</p>
     </form>

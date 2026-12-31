@@ -13,6 +13,7 @@ import { CurrentLink } from "../../current-link.tsx";
 import { PhotoFigure } from "../../photos/photo-figure.tsx";
 import photoStyles from "../../photos/photos.module.css";
 import { RecipeLine } from "../../recipe-line.tsx";
+import { ChangeLink } from "./change-link.tsx";
 import { findChangeablePerson } from "./photo/find-changeable-person.ts";
 
 // Cached for one request, because the page and its title both need the person.
@@ -52,6 +53,7 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
           {person.story}
         </p>
       )}
+      <ChangeLink personId={person.id} />
 
       <h2>
         <bdi>{person.name}</bdi>’s recipes

@@ -60,6 +60,8 @@ test("order, captions and removal work with the keyboard alone", async ({ page }
     { name: "c.jpg", mimeType: "image/jpeg", buffer: await jpeg(600, 600) },
   ]);
   await expect(page.getByText("3 added.")).toBeVisible({ timeout: 20_000 });
+  // They appear once the page has caught up, a moment after they are saved.
+  await expect(cards(page)).toHaveCount(3);
   const sources = () => cards(page).getByRole("img").evaluateAll((all) => all.map((each) => each.getAttribute("src")));
   const [a, b, c] = await sources();
 

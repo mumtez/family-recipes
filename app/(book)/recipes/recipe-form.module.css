@@ -34,6 +34,12 @@
   font-weight: 600;
 }
 
+.inText {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
 .field input,
 .field select,
 .field textarea {
@@ -115,7 +121,14 @@
   cursor: pointer;
 }
 
-.buttons .draft {
+.buttons .quiet {
   background: none;
   color: var(--leaf);
+}
+
+.confirm summary {
+  width: fit-content;
+  padding-block: 0.625rem;
+  color: var(--leaf);
+  cursor: pointer;
 }

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { headersOf, signInAs } from "../support/accounts.ts";
-import { createPerson, createRecipe, db, insert, putInTrash, unique } from "../support/data.ts";
+import { addEarlierVersion, createPerson, createRecipe, db, insert, putInTrash, unique } from "../support/data.ts";
 import { submitForm } from "../support/forms.ts";
 import { request } from "../support/http.ts";
 import { adminWithSecondStep } from "../support/second-step.ts";
@@ -126,4 +126,18 @@ test("what is not in the trash, or has been there for 30 days, cannot be restore
     expect(await sent.text(), String(id)).toContain("That recipe is no longer in the trash.");
   }
   expect((await request(`/recipes/${expired.id}`)).status).toBe(404);
+});
+
+test("a restored recipe still has its earlier versions, and one of them can be restored too", async () => {
+  const { account, headers } = await adminWithSecondStep();
+  const recipe = await createRecipe();
+  const earlier = unique("Earlier");
+  await addEarlierVersion(recipe, earlier);
+  await putInTrash(recipe, account);
+  await restore(recipe, headers);
+
+  expect(await read(`/recipes/${recipe.id}/versions`, headers)).toContain(`href="/recipes/${recipe.id}/versions/1"`);
+  await submitForm(`/recipes/${recipe.id}/versions/1`, "Restore this version", {}, { headers });
+
+  expect(await read(`/recipes/${recipe.id}`, {})).toContain(`>${earlier}</h1>`);
 });

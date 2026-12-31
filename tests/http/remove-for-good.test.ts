@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createRecipe, db, insert, putInTrash } from "../support/data.ts";
+import { addEarlierVersion, createRecipe, db, insert, putInTrash } from "../support/data.ts";
 import { request } from "../support/http.ts";
 import { startSecondSite } from "../support/second-site.ts";
 import { adminWithSecondStep } from "../support/second-step.ts";
@@ -18,6 +18,7 @@ test("after 30 days a recipe is removed for good with all that belongs to it, ev
     await insert("comments", { recipe_id: recipe.id, account_id: account.id, text: "Sample comment" });
     await db.query("INSERT INTO ratings (account_id, recipe_id, stars) VALUES ($1, $2, 4)", [account.id, recipe.id]);
     await db.query("INSERT INTO favorites (account_id, recipe_id) VALUES ($1, $2)", [account.id, recipe.id]);
+    await addEarlierVersion(recipe);
     await putInTrash(recipe, account, 30);
   }
   const almost = await createRecipe();
@@ -28,7 +29,7 @@ test("after 30 days a recipe is removed for good with all that belongs to it, ev
   await Promise.all([startSecondSite(), startSecondSite()]);
 
   await expect.poll(() => kept(ids), { timeout: 10_000 }).toEqual([]);
-  for (const table of ["comments", "ratings", "favorites"]) {
+  for (const table of ["comments", "ratings", "favorites", "recipe_versions"]) {
     const { rowCount } = await db.query(`SELECT FROM ${table} WHERE recipe_id = ANY ($1)`, [ids]);
     expect(rowCount, table).toBe(0);
   }

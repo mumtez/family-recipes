@@ -82,6 +82,7 @@ test("a member keeps favorites and shows only those", async ({ page }, { project
 
   if (project.name === "phone") await page.getByRole("link", { name: "Back to contents" }).click();
   else await page.getByRole("link", { name: "Our family’s recipes" }).click();
+  await expect(page).toHaveURL("/?favorites=yes");
   await expect(line(favorite)).toBeVisible();
   await expect(line(other)).toHaveCount(0);
 
