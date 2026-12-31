@@ -7,6 +7,8 @@ import { createAccount, testPassword } from "./accounts.ts";
 export function watchForProblems(page: Page): string[] {
   const problems: string[] = [];
   page.on("console", (message) => {
+    // Next preloads the styles of the "not found" page everywhere, and Chrome says so after a few seconds.
+    if (message.text().includes("was preloaded using link preload but not used")) return;
     if (["error", "warning"].includes(message.type())) problems.push(message.text());
   });
   page.on("pageerror", (error) => problems.push(error.message));
