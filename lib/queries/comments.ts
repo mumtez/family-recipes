@@ -33,3 +33,27 @@ export async function addComment(recipeId: number, statuses: RecipeStatus[], aut
   );
   return added.length > 0;
 }
+
+export async function findCommentAuthor(id: number): Promise<number | undefined> {
+  const [comment] = await query<{ authorId: number }>(
+    `SELECT account_id AS "authorId" FROM comments WHERE id = $1`,
+    [id],
+  );
+  return comment?.authorId;
+}
+
+/** Saving the same words again is not an edit. False when the comment is gone. */
+export async function editComment(id: number, text: string) {
+  const edited = await query(
+    `UPDATE comments
+        SET text = $2, edited_at = CASE WHEN text = $2 THEN edited_at ELSE now() END
+      WHERE id = $1
+      RETURNING id`,
+    [id, text],
+  );
+  return edited.length > 0;
+}
+
+export async function deleteComment(id: number) {
+  await query("DELETE FROM comments WHERE id = $1", [id]);
+}

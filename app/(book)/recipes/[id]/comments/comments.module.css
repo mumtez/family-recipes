@@ -46,3 +46,33 @@
 .comments .form button {
   margin-top: 1rem;
 }
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+
+/* An open form takes the whole line. */
+.choices details[open] {
+  flex-basis: 100%;
+}
+
+.choices summary {
+  min-width: 2.75rem;
+  padding-block: 0.625rem;
+  color: var(--leaf);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.saved {
+  align-self: center;
+  order: 1;
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.answer:focus {
+  outline: none;
+}

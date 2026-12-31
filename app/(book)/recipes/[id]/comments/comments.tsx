@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { canComment, canOpenSecondStep } from "#lib/permissions.ts";
+import { canComment, canDeleteComment, canEditComment, canOpenSecondStep } from "#lib/permissions.ts";
 import { listComments } from "#lib/queries/comments.ts";
 import { currentViewer } from "#lib/session.ts";
 import page from "../../../book-page.module.css";
 import styles from "./comments.module.css";
-import { CommentDate } from "./comment-date.tsx";
+import { CommentList } from "./comment-list.tsx";
 import { NewComment } from "./forms.tsx";
 
 /** The end of a recipe page. Comments are not even looked up for someone who may not read them. */
@@ -31,20 +31,14 @@ export async function Comments({ recipeId }: { recipeId: number }) {
   return (
     <section aria-labelledby="comments" className={styles.comments}>
       <h2 id="comments">Comments</h2>
-      {comments.length === 0 && <p className={page.quiet}>No comments yet.</p>}
-      <ol>
-        {comments.map((comment) => (
-          <li key={comment.id} className={styles.comment}>
-            <p className={styles.byline}>
-              <bdi className={styles.name}>{comment.authorName}</bdi>,{" "}
-              <CommentDate at={comment.createdAt.toISOString()} />
-            </p>
-            <p className={styles.text} dir="auto">
-              {comment.text}
-            </p>
-          </li>
-        ))}
-      </ol>
+      <CommentList
+        comments={comments.map(({ authorId, createdAt, ...comment }) => ({
+          ...comment,
+          createdAt: createdAt.toISOString(),
+          canEdit: canEditComment(viewer, authorId),
+          canDelete: canDeleteComment(viewer, authorId),
+        }))}
+      />
       <NewComment recipeId={recipeId} />
     </section>
   );

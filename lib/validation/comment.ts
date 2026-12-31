@@ -23,5 +23,7 @@ const text = z
 
 const id = z.string().transform(addressId).pipe(z.number());
 
+// Apart from the text, because a wrong number is "not found" and a wrong text can be mended.
 export const commentText = z.object({ text });
-export const recipeOfComment = z.object({ recipeId: id });
+export const recipeChoice = z.object({ recipeId: id });
+export const commentChoice = z.object({ commentId: id });
