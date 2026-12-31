@@ -2,6 +2,7 @@ import { categories } from "#lib/categories.ts";
 import { filterQuery, readFilters } from "#lib/filters.ts";
 import { visibleRecipeStatuses } from "#lib/permissions.ts";
 import { listRecipes } from "#lib/queries/recipes.ts";
+import { currentViewer } from "#lib/session.ts";
 import { RecipeLine } from "../recipe-line.tsx";
 import styles from "./contents-list.module.css";
 import { ShowAllLink } from "./show-all-link.tsx";
@@ -16,7 +17,7 @@ export async function ContentsList({ searchParams }: Props) {
   const values = Object.entries(await searchParams).map(([name, value]) => [name, [value].flat()[0] ?? ""]);
   const filters = readFilters(new URLSearchParams(values));
   const isFiltered = filterQuery(filters) !== "";
-  const recipes = await listRecipes(visibleRecipeStatuses(), filters);
+  const recipes = await listRecipes(visibleRecipeStatuses(await currentViewer()), filters);
   const sections = [...categories, null]
     .map((category) => ({
       heading: category ?? "More recipes",

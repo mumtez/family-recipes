@@ -5,6 +5,7 @@ import { addressId } from "#lib/address-id.ts";
 import { visibleRecipeStatuses } from "#lib/permissions.ts";
 import { findPerson } from "#lib/queries/people.ts";
 import { listRecipesFrom } from "#lib/queries/recipes.ts";
+import { currentViewer } from "#lib/session.ts";
 import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
 import { RecipeLine } from "../../recipe-line.tsx";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/people/[id]">): P
 
 export default async function PersonPage({ params }: PageProps<"/people/[id]">) {
   const person = await loadPerson((await params).id);
-  const recipes = await listRecipesFrom(person.id, visibleRecipeStatuses());
+  const recipes = await listRecipesFrom(person.id, visibleRecipeStatuses(await currentViewer()));
 
   return (
     <BookPage title={person.name} arabicTitle={person.arabicName}>

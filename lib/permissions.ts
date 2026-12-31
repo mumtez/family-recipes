@@ -32,6 +32,6 @@ export function canOpenSecondStep(viewer: Viewer | undefined): boolean {
 export type RecipeStatus = "draft" | "published";
 
 /** The recipes someone may know about. Anything else is "not found" to them. */
-export function visibleRecipeStatuses(): RecipeStatus[] {
-  return ["published"];
+export function visibleRecipeStatuses(viewer: Viewer | undefined): RecipeStatus[] {
+  return viewer && !mustSetUpSecondStep(viewer) ? ["published", "draft"] : ["published"];
 }

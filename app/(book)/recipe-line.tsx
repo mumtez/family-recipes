@@ -1,4 +1,5 @@
 import type { RecipeSummary } from "#lib/queries/recipes.ts";
+import { shownTitle } from "#lib/recipe-title.ts";
 import { CurrentLink } from "./current-link.tsx";
 import styles from "./recipe-line.module.css";
 
@@ -7,7 +8,7 @@ export function RecipeLine({ recipe, detail }: { recipe: RecipeSummary; detail: 
   return (
     <CurrentLink href={`/recipes/${recipe.id}`} className={styles.line}>
       <span className={styles.titles}>
-        <span dir="auto">{recipe.title}</span>
+        <span dir="auto">{shownTitle(recipe)}</span>
         {recipe.arabicTitle && (
           <span lang="ar" dir="rtl" className={styles.arabic}>
             {recipe.arabicTitle}
