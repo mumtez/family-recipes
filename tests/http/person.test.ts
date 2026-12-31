@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { headersOf, signInAs } from "../support/accounts.ts";
 import { createPerson, createRecipe, unique } from "../support/data.ts";
 import { request } from "../support/http.ts";
 
@@ -42,16 +43,60 @@ test("a recipe links to the person it comes from", async () => {
   expect(await readPage(`/recipes/${recipe.id}`)).toContain(`href="/people/${person.id}"`);
 });
 
-test("a visitor sees no sign of a person's drafts", async () => {
+test("a visitor sees no sign of a draft from someone with other recipes", async () => {
   const person = await createPerson();
+  await createRecipe({ person_id: person.id });
   const draft = await createRecipe({ person_id: person.id, status: "draft" });
 
-  const response = await request(`/people/${person.id}`);
-  const html = await response.text();
+  expect(await readPage(`/people/${person.id}`)).not.toContain(draft.title);
+});
 
-  expect(response.status).toBe(200);
-  expect(html).not.toContain(draft.title);
-  expect(html).toContain("No recipes yet.");
+test.each(["visitor", "admin with only a password"] as const)(
+  "a %s does not learn of someone who has only drafts, or no recipes",
+  async (who) => {
+    const headers = await headersOf(who);
+    const drafted = await createPerson({ name: unique("Teta Drafted") });
+    const waiting = await createPerson({ name: unique("Teta Waiting") });
+    const draft = await createRecipe({ person_id: drafted.id, status: "draft" });
+
+    for (const person of [drafted, waiting]) {
+      const page = await request(`/people/${person.id}`, { headers });
+      expect(page.status).toBe(404);
+      expect(await page.text()).not.toContain(person.name);
+      const search = `q=${encodeURIComponent(person.name)}`;
+      for (const path of ["/", "/recipes/1", `/?person=${person.id}`, `/?${search}`]) {
+        const html = await (await request(path, { headers })).text();
+        // What was searched for is still in the search field.
+        expect(html.replaceAll(`value="${person.name}"`, ""), path).not.toContain(`>${person.name}<`);
+        expect(html, path).not.toContain(`/people/${person.id}`);
+        expect(html, path).not.toContain(draft.title);
+      }
+    }
+  },
+);
+
+test("someone signed in finds a person who has only drafts, or no recipes", async () => {
+  const { headers } = await signInAs("member");
+  const drafted = await createPerson({ name: unique("Teta Drafted") });
+  const waiting = await createPerson({ name: unique("Teta Waiting") });
+  await createRecipe({ person_id: drafted.id, status: "draft" });
+
+  const home = await (await request("/", { headers })).text();
+  for (const person of [drafted, waiting]) {
+    expect(home).toContain(`href="/people/${person.id}"`);
+    expect(home).toContain(`<option value="${person.id}">${person.name}</option>`);
+    expect((await request(`/people/${person.id}`, { headers })).status).toBe(200);
+  }
+});
+
+test("a person appears to visitors with their first published recipe", async () => {
+  const person = await createPerson({ name: unique("Teta") });
+  expect((await request(`/people/${person.id}`)).status).toBe(404);
+
+  await createRecipe({ person_id: person.id });
+
+  expect((await request(`/people/${person.id}`)).status).toBe(200);
+  expect(await (await request("/")).text()).toContain(`href="/people/${person.id}"`);
 });
 
 test("a missing person and a malformed address are not found", async () => {

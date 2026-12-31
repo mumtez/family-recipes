@@ -42,6 +42,14 @@ export function visibleRecipeStatuses(viewer: Viewer | undefined): RecipeStatus[
   return viewer && !mustSetUpSecondStep(viewer) ? ["published", "draft"] : ["published"];
 }
 
+/**
+ * Whether someone may know of every person. To others a person exists only once a recipe
+ * of theirs is published: a name on its own would give away that a draft is waiting.
+ */
+export function canSeeEveryPerson(viewer: Viewer | undefined): boolean {
+  return visibleRecipeStatuses(viewer).includes("draft");
+}
+
 /** Inviting people, and changing, disabling or resetting accounts. */
 export function canManageAccounts(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);

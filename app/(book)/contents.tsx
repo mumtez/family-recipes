@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { canSeeEveryPerson } from "#lib/permissions.ts";
 import { listPeople } from "#lib/queries/people.ts";
+import { currentViewer } from "#lib/session.ts";
 import { ContentsPane } from "./contents-pane.tsx";
 import styles from "./contents.module.css";
 import { CurrentLink } from "./current-link.tsx";
@@ -7,7 +9,7 @@ import { FilterForm } from "./filter-form.tsx";
 
 /** The catalog, set like a book's table of contents. The list itself is the @contents slot. */
 export async function Contents({ children }: { children: ReactNode }) {
-  const people = await listPeople();
+  const people = await listPeople({ everyone: canSeeEveryPerson(await currentViewer()) });
 
   return (
     <ContentsPane>
