@@ -44,10 +44,10 @@ test("the password alone gives no access, and a code from the app then signs in"
 });
 
 test("a code cannot be used twice, not even the one that finished setting up", async () => {
-  const { account, secret } = await adminWithSecondStep();
+  const { account, secret, usedCode } = await adminWithSecondStep();
   const code = await codeFor(secret, 1);
 
-  expect(await answerTo(await giveCode(await codeFor(secret), (await givePassword(account.email)).headers))).toBe("wrong");
+  expect(await answerTo(await giveCode(usedCode, (await givePassword(account.email)).headers))).toBe("wrong");
   expect(await answerTo(await giveCode(code, (await givePassword(account.email)).headers))).toBe("in");
   expect(await answerTo(await giveCode(code, (await givePassword(account.email)).headers))).toBe("wrong");
 });
@@ -189,11 +189,11 @@ test("members and contributors are never asked for a code", async () => {
 });
 
 test("new recovery codes need a current code and cancel the old ones", async () => {
-  const { account, secret, recoveryCodes, headers } = await adminWithSecondStep();
+  const { account, secret, usedCode, recoveryCodes, headers } = await adminWithSecondStep();
   const renew = async (code: string) =>
     recoveryCodesIn(await (await submitForm("/second-step", "Make new codes", { code }, { headers })).text());
 
-  expect(await renew(await codeFor(secret))).toEqual([]);
+  expect(await renew(usedCode)).toEqual([]);
   expect(await renew(recoveryCodes[0] ?? "")).toEqual([]);
   const renewed = await renew(await codeFor(secret, 1));
 
