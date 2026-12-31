@@ -22,10 +22,16 @@ async function listed(path: string, headers: Headers = {}) {
   return [...contents.matchAll(/<li><a [^>]*href="\/recipes\/(\d+)[?"]/g)].map(([, id]) => Number(id));
 }
 
-/** Everything a page sends, without its random names, and without the numbers and order React gives its lines. */
+/**
+ * Everything a page sends, without its random names, and without the numbers, order and pieces
+ * React sends its lines in, which depend on what happens to be ready first.
+ */
 const steady = (html: string) =>
   html
-    .replace(/nonce(=|\\?":\\?)"?[^"\\ >]+/g, "")
+    .replace(/"\]\)<\/script><script[^>]*>self\.__next_f\.push\(\[1,"/g, "")
+    .replaceAll('\\"', '"')
+    .replaceAll("\\n", "\n")
+    .replace(/nonce(="|":")[^"]+/g, "")
     .replace(/"[\w-]{21}[vm]"/g, "")
     .replace(/^[0-9a-f]+:/gm, "")
     .replace(/"\$[A-Z@]?[0-9a-f]+"/g, '"$"')
@@ -86,7 +92,8 @@ test("someone's favorites change nothing in what anybody else is sent", async ()
   for (const [who, headers] of Object.entries(readers)) {
     for (const { path, as } of requests) {
       const read = async () => steady(await open(path, { ...headers, ...as }));
-      // Other tests add people at the same time, and every page lists those. Then compare again.
+      // Other tests add people at the same time, and every page lists those. Compare again until
+      // they are done: a favorite that shows would make a difference every time.
       await expect
         .poll(
           async () => {
@@ -95,13 +102,13 @@ test("someone's favorites change nothing in what anybody else is sent", async ()
             await add(recipe, owner.headers);
             return before.includes(recipe.title) && (await read()) === before;
           },
-          { timeout: 5_000, interval: 10, message: `${who} ${path} ${JSON.stringify(as)}` },
+          { timeout: 60_000, interval: 10, message: `${who} ${path} ${JSON.stringify(as)}` },
         )
         .toBe(true);
     }
   }
   expect(await open(`/recipes/${recipe.id}`, owner.headers)).toContain("This is one of your favorites.");
-}, 60_000);
+}, 120_000);
 
 test("only signed-in people are offered favorites, and others who ask for them get the usual list", async () => {
   const person = await createPerson();
