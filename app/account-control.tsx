@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { canOpenSecondStep } from "#lib/permissions.ts";
+import { canManageAccounts, canOpenSecondStep } from "#lib/permissions.ts";
 import { currentViewer } from "#lib/session.ts";
 import styles from "./account-control.module.css";
 
@@ -11,6 +11,11 @@ export async function AccountControl() {
   const viewer = await currentViewer();
   return (
     <header className={styles.bar}>
+      {canManageAccounts(viewer) && (
+        <Link href="/admin/accounts" prefetch={false} className={styles.plain}>
+          Accounts
+        </Link>
+      )}
       {canOpenSecondStep(viewer) && (
         <Link href="/second-step" className={styles.plain}>
           Second step

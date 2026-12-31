@@ -16,6 +16,8 @@
 
 .form {
   display: grid;
+  /* Or a choice with a long text would make the page wider than a phone. */
+  grid-template-columns: minmax(0, 1fr);
   max-width: 24rem;
   margin-top: 1.5rem;
 }
