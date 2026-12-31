@@ -1,7 +1,7 @@
 import { request } from "./http.ts";
 
 const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#x27": "'" };
-const decode = (text: string) => text.replace(/&(amp|lt|gt|quot|#x27);/g, (_, name) => entities[name] ?? "");
+export const decode = (text: string) => text.replace(/&(amp|lt|gt|quot|#x27);/g, (_, name) => entities[name] ?? "");
 
 function attribute(tag: string, name: string): string | undefined {
   const value = new RegExp(`\\s${name}="([^"]*)"`, "i").exec(tag)?.[1];
@@ -31,6 +31,10 @@ export async function submitForm(
   for (const [tag] of form.matchAll(/<input\b[^>]*type="hidden"[^>]*>/g)) {
     values.set(attribute(tag, "name") ?? "", attribute(tag, "value") ?? "");
   }
+  // A form with several buttons learns from the button's own name and value which was pressed.
+  const pressed = [...form.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)].find(([, text]) => text === button)?.[0] ?? "";
+  const buttonName = attribute(pressed, "name");
+  if (buttonName) values.set(buttonName, attribute(pressed, "value") ?? "");
   for (const [name, value] of Object.entries(fields)) values.set(name, value);
 
   const isMultipart = attribute(formTag, "enctype") === "multipart/form-data";

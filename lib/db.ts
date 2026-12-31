@@ -22,7 +22,7 @@ export async function query<Row extends QueryResultRow>(sql: string, values: unk
   return rows;
 }
 
-type Query = typeof query;
+export type Query = typeof query;
 
 /** Runs several statements that must all happen or not at all. They must use the `query` passed in. */
 export async function transaction<Result>(work: (query: Query) => Promise<Result>): Promise<Result> {

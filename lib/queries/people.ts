@@ -1,4 +1,4 @@
-import { query } from "#lib/db.ts";
+import { query, type Query } from "#lib/db.ts";
 
 export type PersonName = { id: number; name: string };
 
@@ -25,4 +25,16 @@ export async function findPerson(id: number, { everyone }: Seen): Promise<Person
     [everyone, id],
   );
   return person;
+}
+
+export type NewPerson = Omit<Person, "id">;
+
+/** Takes the `query` of a transaction, because a person is added together with a recipe. */
+export async function addPerson(person: NewPerson, query: Query): Promise<number> {
+  const [added] = await query<{ id: number }>(
+    "INSERT INTO people (name, arabic_name, relation, story) VALUES ($1, $2, $3, $4) RETURNING id",
+    [person.name, person.arabicName, person.relation, person.story],
+  );
+  if (!added) throw new Error("The person was not added");
+  return added.id;
 }

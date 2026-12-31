@@ -50,6 +50,11 @@ export function canSeeEveryPerson(viewer: Viewer | undefined): boolean {
   return visibleRecipeStatuses(viewer).includes("draft");
 }
 
+/** Entering a recipe, and adding the person it comes from when they are new. */
+export function canAddRecipes(viewer: Viewer | undefined): boolean {
+  return viewer?.role === "contributor" || canAdminister(viewer);
+}
+
 /** Inviting people, and changing, disabling or resetting accounts. */
 export function canManageAccounts(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);

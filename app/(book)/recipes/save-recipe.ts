@@ -1,0 +1,50 @@
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { RecipeText } from "#lib/queries/recipes.ts";
+import {
+  checkRecipe,
+  recipeFields,
+  unknownPerson,
+  type RecipeProblems,
+  type TypedRecipe,
+} from "#lib/validation/recipe.ts";
+
+export type RecipeFormState = {
+  typed: TypedRecipe;
+  problems: RecipeProblems;
+  /** Set when something other than a field is in the way. */
+  message?: string;
+};
+
+/** What was typed, as it goes back into the form. */
+export function readTyped(formData: FormData): TypedRecipe {
+  const text = (name: string) => {
+    const value = formData.get(name);
+    // Browsers send every line break as two characters.
+    return typeof value === "string" ? value.replace(/\r\n?/g, "\n") : "";
+  };
+  return Object.fromEntries(recipeFields.map((name) => [name, text(name)])) as TypedRecipe;
+}
+
+/** For someone who was signed out while typing. They keep the page, so that nothing typed is lost. */
+export const signedOut =
+  "Not saved: you are signed out. Sign in from another tab, then come back here and save again.";
+
+/**
+ * Checks the form, saves it with `save`, and opens the recipe. Returns the form with its
+ * problems if it cannot be saved. Ask the permissions module before calling it.
+ */
+export async function saveRecipe(
+  typed: TypedRecipe,
+  formData: FormData,
+  save: (recipe: RecipeText) => Promise<number | "no such person">,
+): Promise<RecipeFormState> {
+  // Anything but the Publish button makes a draft, so nothing is published by accident.
+  const checked = checkRecipe(typed, formData.get("status") === "published" ? "published" : "draft");
+  if ("problems" in checked) return { typed, problems: checked.problems };
+
+  const saved = await save(checked.recipe);
+  if (saved === "no such person") return { typed, problems: { person: unknownPerson } };
+  revalidatePath("/", "layout");
+  redirect(`/recipes/${saved}`);
+}
