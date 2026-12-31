@@ -67,6 +67,9 @@ test("a visitor can open a recipe and reach its text with only a keyboard", asyn
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lentil soup");
 
   await page.reload();
+  // The bar comes first on the screen, so it comes first for the keyboard too.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeFocused();
   await page.keyboard.press("Tab");
   if (isWide(project.name)) {
     await expect(page.getByRole("link", { name: "Skip the contents" })).toBeFocused();

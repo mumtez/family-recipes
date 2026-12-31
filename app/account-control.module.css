@@ -1,0 +1,62 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 73.75rem;
+  height: var(--bar-height);
+  margin: 0 auto;
+  padding: 0 1.375rem;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.bar form {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* A long name is cut short, so that the way out always fits beside it. */
+.name {
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar a,
+.bar button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 1px solid var(--leaf);
+  border-radius: 0;
+  background: none;
+  color: var(--leaf);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bar a:hover,
+.bar button:hover {
+  background: var(--leaf);
+  color: var(--paper);
+}
+
+/* Wide screens have room for the bar to stay while a recipe scrolls. */
+@media (min-width: 900px) {
+  .bar {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    padding: 0 2rem;
+  }
+
+  :global(html) {
+    scroll-padding-top: var(--bar-height);
+  }
+}
