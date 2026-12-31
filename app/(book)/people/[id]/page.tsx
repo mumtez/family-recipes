@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addressId } from "#lib/address-id.ts";
 import { canSeeEveryPerson, visibleRecipeStatuses } from "#lib/permissions.ts";
+import { photoProblems } from "#lib/photo-rules.ts";
 import { findPerson } from "#lib/queries/people.ts";
 import { findPersonPhoto } from "#lib/queries/photos.ts";
 import { listRecipesFrom } from "#lib/queries/recipes.ts";
@@ -14,7 +15,7 @@ import { PhotoFigure } from "../../photos/photo-figure.tsx";
 import photoStyles from "../../photos/photos.module.css";
 import { RecipeLine } from "../../recipe-line.tsx";
 import { ChangeLink } from "./change-link.tsx";
-import { findChangeablePerson } from "./photo/find-changeable-person.ts";
+import { openPersonPhoto } from "./photo/open-person-photo.ts";
 
 // Cached for one request, because the page and its title both need the person.
 const loadPerson = cache(async (id: string) => {
@@ -27,10 +28,10 @@ export async function generateMetadata({ params }: PageProps<"/people/[id]">): P
   return { title: name };
 }
 
-export default async function PersonPage({ params }: PageProps<"/people/[id]">) {
+export default async function PersonPage({ params, searchParams }: PageProps<"/people/[id]">) {
   const person = await loadPerson((await params).id);
   const photo = await findPersonPhoto(person.id);
-  const canChangePhoto = (await findChangeablePerson(await currentViewer(), person.id)) !== undefined;
+  const canChangePhoto = (await openPersonPhoto(await currentViewer(), person.id))?.canChange;
   const recipes = await listRecipesFrom(person.id, visibleRecipeStatuses(await currentViewer()));
 
   return (
@@ -38,6 +39,11 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
       {person.relation && (
         <p className={page.quiet} dir="auto">
           {person.relation}
+        </p>
+      )}
+      {(await searchParams).problem === "taken" && (
+        <p role="alert" className={photoStyles.problem}>
+          {photoProblems.taken}
         </p>
       )}
       {canChangePhoto && (

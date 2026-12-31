@@ -4,14 +4,14 @@ import { cache } from "react";
 import { addressId } from "#lib/address-id.ts";
 import { canChangePhotos, visibleRecipeStatuses } from "#lib/permissions.ts";
 import { asPhotoProblem, PHOTOS_PER_RECIPE } from "#lib/photo-rules.ts";
-import { findPersonPhoto, listRecipePhotos } from "#lib/queries/photos.ts";
+import { listRecipePhotos } from "#lib/queries/photos.ts";
 import { findRecipe } from "#lib/queries/recipes.ts";
 import { shownTitle } from "#lib/recipe-title.ts";
 import { currentViewer } from "#lib/session.ts";
 import { BookPage } from "../../../book-page.tsx";
 import page from "../../../book-page.module.css";
 import { CurrentLink } from "../../../current-link.tsx";
-import { findChangeablePerson } from "../../../people/[id]/photo/find-changeable-person.ts";
+import { openPersonPhoto } from "../../../people/[id]/photo/open-person-photo.ts";
 import { UploadForm } from "../../../photos/upload-form.tsx";
 import styles from "../../../photos/photos.module.css";
 import { PhotoList } from "./photo-list.tsx";
@@ -32,9 +32,7 @@ export default async function RecipePhotosPage({ params, searchParams }: PagePro
   const recipe = await loadRecipe((await params).id);
   const photos = await listRecipePhotos(recipe.id);
   const room = PHOTOS_PER_RECIPE - photos.length;
-  const canAddPerson =
-    (await findChangeablePerson(await currentViewer(), recipe.personId)) !== undefined &&
-    (await findPersonPhoto(recipe.personId)) === undefined;
+  const ofPerson = await openPersonPhoto(await currentViewer(), recipe.personId);
 
   return (
     <BookPage title="Photos" arabicTitle={null}>
@@ -46,8 +44,8 @@ export default async function RecipePhotosPage({ params, searchParams }: PagePro
       </p>
       <p className={page.quiet}>
         {room === 0
-          ? "This recipe has 10 photos, which is the most it can have."
-          : "A recipe can have up to 10 photos. The first one is the main photo, at the top of the recipe."}
+          ? `This recipe has ${PHOTOS_PER_RECIPE} photos, which is the most it can have.`
+          : `A recipe can have up to ${PHOTOS_PER_RECIPE} photos. The first one is the main photo, at the top of the recipe.`}
       </p>
       <UploadForm
         action={`/recipes/${recipe.id}/photos/upload`}
@@ -56,7 +54,7 @@ export default async function RecipePhotosPage({ params, searchParams }: PagePro
         problem={asPhotoProblem((await searchParams).problem)}
       />
       <PhotoList photos={photos} title={recipe.title} />
-      {canAddPerson && (
+      {ofPerson && !ofPerson.photo && (
         <p className={page.quiet}>
           <CurrentLink href={`/people/${recipe.personId}/photo`} className={styles.back}>
             <span>

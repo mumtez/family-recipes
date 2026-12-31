@@ -2,7 +2,7 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** in progress. Anyone can browse and search the recipes by category and by person, the admin can sign in with a second step and invite family members, and contributors can add recipes and people, as drafts or published. Signed-in family members can comment, rate recipes and keep private favorites. Whoever entered a recipe can edit or delete it, and add photos to it and to its person's page. The admin can restore a deleted recipe for 30 days and any earlier version of a recipe, and can edit people.
+**Status:** in progress. Anyone can browse and search the recipes by category and by person, the admin can sign in with a second step and invite family members, and contributors can add recipes and people, as drafts or published. Signed-in family members can comment, rate recipes and keep private favorites. Whoever entered a recipe can edit or delete it, add photos to it, and add a photo of its person if there is none. The admin can restore a deleted recipe for 30 days and any earlier version of a recipe, and can edit people.
 
 ## Run it on your computer
 
@@ -43,7 +43,7 @@ If port 3000 is taken, change both `APP_PORT` and `APP_ORIGIN` in `.env`. `docke
 
 ## Photos
 
-A recipe can have up to 10 photos and a person one. Whoever entered the recipe adds them from its page, and the admin can for every recipe. The site takes JPEG, PNG, WebP and iPhone (HEIC) photos of up to 15 MB. It keeps only fresh copies in three sizes, without the location and other notes that phones put in, and never the original.
+A recipe can have up to 10 photos and a person one. Whoever entered the recipe adds them from its page, and the admin can for every recipe. Once a person has a photo, only whoever added it and the admin can replace or remove it. For a photo from before the site kept who added it, that is only the admin. The site takes JPEG, PNG, WebP and iPhone (HEIC) photos of up to 15 MB. It keeps only fresh copies in three sizes, without the location and other notes that phones put in, and never the original.
 
 The pictures are files in the `photos` volume, mounted at `/photos` in the `app` container; the database holds only their order, captions and file names. So a backup needs both: see [Copies](#copies).
 

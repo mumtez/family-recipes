@@ -20,6 +20,7 @@ const statuses: Record<PhotoProblem, number> = {
   "too-many-pixels": 422,
   moving: 422,
   full: 409,
+  taken: 409,
   "no-room": 507,
   slowed: 429,
   busy: 503,
@@ -34,7 +35,7 @@ const statuses: Record<PhotoProblem, number> = {
 export async function receiveUpload(
   request: Request,
   accountId: number,
-  save: (photo: NewPhoto) => Promise<"added" | "full" | "not found">,
+  save: (photo: NewPhoto) => Promise<"added" | "full" | "taken" | "not found">,
 ): Promise<"added" | "not found" | PhotoProblem> {
   if (Number(request.headers.get("Content-Length") ?? 0) > PHOTO_BYTES_MAX + FORM_BYTES) return "too-large";
   if ((store.photosArriving ?? 0) >= ARRIVING_MAX) return "busy";

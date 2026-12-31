@@ -4,7 +4,7 @@ import { refuseOtherSites } from "#lib/origin.ts";
 import { setPersonPhoto } from "#lib/queries/photos.ts";
 import { currentViewer } from "#lib/session.ts";
 import { answerUpload, receiveUpload } from "../../../../photos/receive-upload.ts";
-import { findChangeablePerson } from "../find-changeable-person.ts";
+import { openPersonPhoto } from "../open-person-photo.ts";
 
 export async function POST(request: Request, { params }: RouteContext<"/people/[id]/photo/upload">) {
   // proxy.ts leaves this address out.
@@ -14,9 +14,12 @@ export async function POST(request: Request, { params }: RouteContext<"/people/[
   const id = addressId((await params).id) ?? notFound();
   const page = `/people/${id}/photo`;
   if (!viewer) return answerUpload(request, "signed-out", page);
-  if (!(await findChangeablePerson(viewer, id))) notFound();
+  const { canChange, mayChange } = (await openPersonPhoto(viewer, id)) ?? notFound();
 
-  const result = await receiveUpload(request, viewer.id, (photo) => setPersonPhoto(id, photo));
+  const result = canChange
+    ? await receiveUpload(request, viewer.id, (photo) => setPersonPhoto(id, photo, viewer.id, mayChange))
+    : "taken";
   if (result === "not found") notFound();
-  return answerUpload(request, result, page);
+  // The page with the form is no longer theirs to open.
+  return answerUpload(request, result, result === "taken" ? `/people/${id}` : page);
 }

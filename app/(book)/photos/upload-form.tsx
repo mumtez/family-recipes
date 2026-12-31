@@ -24,9 +24,9 @@ type Props = {
 
 const inProgress = ["waiting", "sending", "preparing"];
 const lost = "The connection was lost. Try again.";
-/** The same file would only be refused again. */
+/** Sending it again would only be refused again. */
 const isFinal = (state: Upload["state"]) =>
-  ["too-large", "not-a-photo", "damaged", "too-many-pixels", "moving"].includes(state);
+  ["too-large", "not-a-photo", "damaged", "too-many-pixels", "moving", "taken"].includes(state);
 
 const words = { waiting: "Waiting", sending: "Sending", preparing: "Almost done", added: "Added", lost };
 function describe({ state, percent }: Upload): string {

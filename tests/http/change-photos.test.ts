@@ -1,11 +1,15 @@
+import { randomBytes } from "node:crypto";
 import { expect, test } from "vitest";
 import { headersOf, signInAs } from "../support/accounts.ts";
-import { createPerson, createRecipe, db } from "../support/data.ts";
-import { submitForm } from "../support/forms.ts";
+import { createPerson, createRecipe, db, insert } from "../support/data.ts";
+import { openForm, sendForm, submitForm } from "../support/forms.ts";
 import { request } from "../support/http.ts";
+import { alertIn } from "../support/links.ts";
 import { fileNameOf, filesKept, openPhoto, photosOn, recipeWithPhotos, upload, uploadTo } from "../support/photos.ts";
 import { jpeg, phoneJpeg } from "../support/pictures.ts";
+import { readPage } from "../support/recipe-form.ts";
 import { adminWithSecondStep } from "../support/second-step.ts";
+import { inThisOrder } from "../support/turns.ts";
 
 type Headers = Record<string, string>;
 
@@ -182,4 +186,67 @@ test("the admin can give anyone a photo, also someone without recipes", async ()
   const person = await createPerson();
   expect((await upload(`/people/${person.id}/photo/upload`, await jpeg(), headers)).status).toBe(200);
   expect(await photosOn(`/people/${person.id}`, headers)).toHaveLength(1);
+});
+
+/** A person with a recipe from each of two contributors, who may both give them a photo. */
+async function personWithTwoContributors() {
+  const [one, other] = await Promise.all([signInAs("contributor"), signInAs("contributor")]);
+  const person = await createPerson();
+  for (const { account } of [one, other]) await createRecipe({ person_id: person.id, entered_by: account.id });
+  const page = `/people/${person.id}`;
+  return { one, other, person, page, send: async ({ headers }: { headers: Headers }) => upload(`${page}/photo/upload`, await jpeg(), headers) };
+}
+const taken = { status: 409, problem: "taken" };
+
+test("a contributor cannot replace or remove a person's photo that someone else added, and the admin can", async () => {
+  const { one, other, page, send } = await personWithTwoContributors();
+  expect(await readPage(page, other.headers)).toContain("Add a photo");
+  expect((await send(one)).status).toBe(200);
+  const before = await photosOn(page);
+
+  expect(await readPage(page, one.headers)).toContain("Change photo");
+  expect(await readPage(page, other.headers)).not.toMatch(/Add a photo|Change photo/);
+  expect((await request(`${page}/photo`, { headers: other.headers })).status).toBe(404);
+  expect(await send(other)).toEqual(taken);
+  const refused = await submitForm(`${page}/photo`, "Remove photo", {}, { headers: one.headers, changeHeaders: other.headers });
+  expect(refused.headers.get("Location")).toBe(`${page}?problem=taken`);
+  expect(alertIn(await readPage(`${page}?problem=taken`, other.headers))).toContain("Someone else added the photo");
+  expect(await photosOn(page)).toEqual(before);
+
+  const admin = await adminWithSecondStep();
+  expect(await readPage(page, admin.headers)).toContain("Change photo");
+  expect((await send(admin)).status).toBe(200);
+  expect(await send(one)).toEqual(taken);
+  await submitForm(`${page}/photo`, "Remove photo", {}, { headers: admin.headers });
+  expect((await send(other)).status).toBe(200);
+});
+
+test("a photo from before the site kept who added it can be changed only by the admin", async () => {
+  const { one, person, page, send } = await personWithTwoContributors();
+  await insert("photos", { person_id: person.id, file_name: randomBytes(16).toString("hex"), width: 60, height: 80, bytes: 1 });
+
+  expect(await readPage(page, one.headers)).not.toMatch(/Add a photo|Change photo/);
+  expect(await send(one)).toEqual(taken);
+  expect((await send(await adminWithSecondStep())).status).toBe(200);
+});
+
+test("of two contributors who add a person's photo at the same moment, the second does not replace the first", async () => {
+  const { one, other, person, page, send } = await personWithTwoContributors();
+
+  const answers = await inThisOrder({ people: person.id }, () => send(one), () => send(other));
+
+  expect(answers).toEqual([{ status: 200, problem: undefined }, taken]);
+  expect(await photosOn(page)).toHaveLength(1);
+  expect(await readPage(page, one.headers)).toContain("Change photo");
+});
+
+test("someone who removes their photo while the admin replaces it does not remove the admin's", async () => {
+  const { one, person, page, send } = await personWithTwoContributors();
+  await send(one);
+  const admin = await adminWithSecondStep();
+  const removal = await openForm(`${page}/photo`, "Remove photo", { headers: one.headers });
+
+  await inThisOrder<unknown>({ people: person.id }, () => send(admin), () => sendForm(removal));
+
+  expect(await photosOn(page, admin.headers)).toHaveLength(1);
 });

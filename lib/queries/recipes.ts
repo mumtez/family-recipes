@@ -110,6 +110,14 @@ export async function findNewestRecipe(statuses: RecipeStatus[]): Promise<Recipe
   return recipe;
 }
 
+export async function hasEnteredRecipeFrom(accountId: number, personId: number): Promise<boolean> {
+  const found = await query("SELECT id FROM recipes WHERE entered_by = $1 AND person_id = $2 LIMIT 1", [
+    accountId,
+    personId,
+  ]);
+  return found.length > 0;
+}
+
 /** The text of a recipe as someone entered it, from a person already on the site or a new one. */
 export type RecipeText = {
   title: string;

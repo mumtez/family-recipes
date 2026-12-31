@@ -92,9 +92,19 @@ export function canChangePhotos(viewer: Viewer | undefined, recipe: { enteredBy:
   return canEditRecipe(viewer, recipe);
 }
 
-/** A person's photo: whoever entered a recipe of theirs, while they may still add recipes, and the admin. */
-export function canChangePersonPhoto(viewer: Viewer | undefined, hasEnteredTheirRecipe: boolean): boolean {
-  return canAdminister(viewer) || (canAddRecipes(viewer) && hasEnteredTheirRecipe);
+/**
+ * Adding, replacing and removing a person's photo: the admin and, while they may still add recipes,
+ * whoever entered a recipe of theirs, unless someone else added the photo they have now.
+ * `photo` is undefined when they have none, and `addedBy` is null when nobody knows.
+ */
+export function canChangePersonPhoto(
+  viewer: Viewer | undefined,
+  hasEnteredTheirRecipe: boolean,
+  photo: { addedBy: number | null } | undefined,
+): boolean {
+  if (!viewer) return false;
+  const isFreeToThem = photo === undefined || photo.addedBy === viewer.id;
+  return canAdminister(viewer) || (canAddRecipes(viewer) && hasEnteredTheirRecipe && isFreeToThem);
 }
 
 /** Reading and writing comments. A visitor is not even told that there are any. */

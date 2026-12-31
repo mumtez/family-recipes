@@ -13,16 +13,16 @@ import { upload, uploadTo } from "../support/photos.ts";
 import { jpeg } from "../support/pictures.ts";
 import { adminWithSecondStep, codeFor, givePassword, startSetUp } from "../support/second-step.ts";
 
-const roles = ["visitor", "member", "author", "other contributor", "admin with only a password", "admin"] as const;
-/** The author is the contributor who entered the recipe. */
+const roles = ["visitor", "member", "contributor", "other contributor", "admin with only a password", "admin"] as const;
+/** The contributor is the one who entered the recipe and added its photos and its person's. The other one entered another from the same person. */
 type Role = (typeof roles)[number];
 type Headers = Record<string, string>;
 type Sender = { id: number; headers: Headers };
 
 const everyone = [...roles];
-const family: Role[] = ["member", "author", "other contributor", "admin"];
-const contributors: Role[] = ["author", "other contributor", "admin"];
-const authorOrAdmin: Role[] = ["author", "admin"];
+const family: Role[] = ["member", "contributor", "other contributor", "admin"];
+const contributors: Role[] = ["contributor", "other contributor", "admin"];
+const contributorOrAdmin: Role[] = ["contributor", "admin"];
 const admin: Role[] = ["admin"];
 
 const senders = {} as Record<Role, Sender>;
@@ -38,7 +38,7 @@ beforeAll(async () => {
   Object.assign(senders, {
     visitor: { id: 0, headers: {} },
     member: await enter("member"),
-    author: await enter("contributor"),
+    contributor: await enter("contributor"),
     "other contributor": await enter("contributor"),
     "admin with only a password": await enter("admin"),
     admin: { id: account.id, headers },
@@ -55,13 +55,14 @@ afterEach(async () => {
   for (const ids of Object.values(made)) ids.length = 0;
 });
 
-/** A recipe by the author with everything on it, a comment by the member, a draft, and more. */
+/** A recipe by the contributor with everything on it, a comment by the member, a draft, and more. */
 async function setScene() {
-  const by = senders.author.id;
+  const by = senders.contributor.id;
   const person = await createPerson();
   const recipe = await createRecipe({ person_id: person.id, entered_by: by });
   const draft = await createRecipe({ entered_by: by, status: "draft", title: unique("Unfinished") });
   const deleted = await createRecipe({ entered_by: by });
+  await createRecipe({ person_id: person.id, entered_by: senders["other contributor"].id });
   await putInTrash(deleted, { id: by });
   await addEarlierVersion(recipe);
   const photo = (place: object) =>
@@ -77,7 +78,7 @@ async function setScene() {
     deleted,
     nobodysPerson,
     photos: [await photo({ recipe_id: recipe.id, position: 1 }), await photo({ recipe_id: recipe.id, position: 2 })],
-    personPhoto: await photo({ person_id: person.id }),
+    personPhoto: await photo({ person_id: person.id, added_by: by }),
     comment: await insert("comments", { recipe_id: recipe.id, account_id: senders.member.id, text: "Sample comment" }),
     account,
   };
@@ -153,12 +154,12 @@ const actions: Record<string, Action> = {
     done: ({ nobodysPerson }) => isTrue("NOT EXISTS (SELECT FROM people WHERE id = $1)", [nobodysPerson.id]),
   },
   "people/[id]/photo removePersonPhoto": {
-    may: authorOrAdmin,
+    may: contributorOrAdmin,
     form: ({ person }) => [`/people/${person.id}/photo`, "Remove photo"],
     done: ({ personPhoto }) => isTrue("NOT EXISTS (SELECT FROM photos WHERE id = $1)", [personPhoto.id]),
   },
   "people/[id]/photo/upload POST": {
-    may: authorOrAdmin,
+    may: contributorOrAdmin,
     send: ({ person }, { headers }) => sendPhoto(`/people/${person.id}/photo/upload`, headers),
     done: ({ person, personPhoto }) =>
       isTrue("SELECT id <> $2 FROM photos WHERE person_id = $1", [person.id, personPhoto.id]),
@@ -185,12 +186,12 @@ const actions: Record<string, Action> = {
     done: ({ comment }) => isTrue("NOT EXISTS (SELECT FROM comments WHERE id = $1)", [comment.id]),
   },
   "recipes/[id]/delete removeRecipe": {
-    may: authorOrAdmin,
+    may: contributorOrAdmin,
     form: ({ recipe }) => [`/recipes/${recipe.id}`, "Delete recipe"],
     done: ({ recipe }) => isTrue("SELECT deleted_at IS NOT NULL FROM recipes WHERE id = $1", [recipe.id]),
   },
   "recipes/[id]/edit editRecipe": {
-    may: authorOrAdmin,
+    may: contributorOrAdmin,
     form: ({ recipe, person }) => [
       `/recipes/${recipe.id}/edit`,
       "Save changes",
@@ -205,23 +206,23 @@ const actions: Record<string, Action> = {
       isTrue("EXISTS (SELECT FROM favorites WHERE recipe_id = $1 AND account_id = $2)", [recipe.id, id]),
   },
   "recipes/[id]/photos placePhoto": {
-    may: authorOrAdmin,
+    may: contributorOrAdmin,
     form: ({ recipe }) => [`/recipes/${recipe.id}/photos`, "Make main photo"],
     done: ({ photos }) => isTrue("SELECT position = 1 FROM photos WHERE id = $1", [photos[1]?.id]),
   },
   "recipes/[id]/photos captionPhoto": {
-    may: authorOrAdmin,
+    may: contributorOrAdmin,
     form: ({ recipe }) => [`/recipes/${recipe.id}/photos`, "Save caption", { caption: "Changed" }],
     done: ({ recipe }) =>
       isTrue("EXISTS (SELECT FROM photos WHERE recipe_id = $1 AND caption = 'Changed')", [recipe.id]),
   },
   "recipes/[id]/photos removePhoto": {
-    may: authorOrAdmin,
+    may: contributorOrAdmin,
     form: ({ recipe }) => [`/recipes/${recipe.id}/photos`, "Remove photo"],
     done: ({ recipe }) => isTrue("SELECT count(*) = 1 FROM photos WHERE recipe_id = $1", [recipe.id]),
   },
   "recipes/[id]/photos/upload POST": {
-    may: authorOrAdmin,
+    may: contributorOrAdmin,
     send: ({ recipe }, { headers }) => sendPhoto(`/recipes/${recipe.id}/photos/upload`, headers),
     done: ({ recipe }) => isTrue("SELECT count(*) = 3 FROM photos WHERE recipe_id = $1", [recipe.id]),
   },
@@ -401,15 +402,15 @@ const pages: Record<string, Page> = {
   "GET @contents": { may: family, path: () => "/", text: ({ draft }) => draft.title },
   "GET @contents/[...path]": { may: family, path: () => "/recipes/1", text: ({ draft }) => draft.title },
   "GET recipes/[id]": { may: family, path: ({ draft }) => `/recipes/${draft.id}` },
-  "GET recipes/[id]/edit": { may: authorOrAdmin, path: ({ recipe }) => `/recipes/${recipe.id}/edit` },
-  "GET recipes/[id]/photos": { may: authorOrAdmin, path: ({ recipe }) => `/recipes/${recipe.id}/photos` },
+  "GET recipes/[id]/edit": { may: contributorOrAdmin, path: ({ recipe }) => `/recipes/${recipe.id}/edit` },
+  "GET recipes/[id]/photos": { may: contributorOrAdmin, path: ({ recipe }) => `/recipes/${recipe.id}/photos` },
   "GET recipes/[id]/versions": { may: admin, path: ({ recipe }) => `/recipes/${recipe.id}/versions` },
   "GET recipes/[id]/versions/[version]": { may: admin, path: ({ recipe }) => `/recipes/${recipe.id}/versions/1` },
   "GET recipes/new": { may: contributors, path: () => "/recipes/new" },
   // Someone whose only recipe is a draft.
   "GET people/[id]": { may: family, path: ({ draft }) => `/people/${draft.person_id}` },
   "GET people/[id]/edit": { may: admin, path: ({ person }) => `/people/${person.id}/edit` },
-  "GET people/[id]/photo": { may: authorOrAdmin, path: ({ person }) => `/people/${person.id}/photo` },
+  "GET people/[id]/photo": { may: contributorOrAdmin, path: ({ person }) => `/people/${person.id}/photo` },
   "GET photos/[id]/[size]": { may: family, path: () => `/photos/${draftPhoto}/480` },
   "GET admin/accounts": { may: admin, path: () => "/admin/accounts" },
   "GET admin/accounts/[id]": { may: admin, path: ({ account }) => `/admin/accounts/${account.id}` },
@@ -426,8 +427,8 @@ const pages: Record<string, Page> = {
 
 let draftPhoto = 0;
 beforeAll(async () => {
-  const draft = await createRecipe({ entered_by: senders.author.id, status: "draft" });
-  await uploadTo(draft, await jpeg(60, 80), senders.author.headers);
+  const draft = await createRecipe({ entered_by: senders.contributor.id, status: "draft" });
+  await uploadTo(draft, await jpeg(60, 80), senders.contributor.headers);
   draftPhoto = (await db.query<{ id: number }>("SELECT id FROM photos WHERE recipe_id = $1", [draft.id])).rows[0]?.id ?? 0;
 });
 

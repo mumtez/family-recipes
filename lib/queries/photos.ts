@@ -13,8 +13,14 @@ export function listRecipePhotos(recipeId: number): Promise<Photo[]> {
   ]);
 }
 
-export async function findPersonPhoto(personId: number): Promise<Photo | undefined> {
-  const [photo] = await query<Photo>("SELECT id, caption, width, height FROM photos WHERE person_id = $1", [personId]);
+/** `addedBy` is null when nobody knows. */
+export type PersonPhoto = Photo & { addedBy: number | null };
+
+export async function findPersonPhoto(personId: number, run: Query = query): Promise<PersonPhoto | undefined> {
+  const [photo] = await run<PersonPhoto>(
+    `SELECT id, caption, width, height, added_by AS "addedBy" FROM photos WHERE person_id = $1`,
+    [personId],
+  );
   return photo;
 }
 
@@ -32,14 +38,6 @@ export async function findPhoto(id: number): Promise<{ fileName: string; owner: 
   if (!photo) return undefined;
   const { fileName, recipeId, personId } = photo;
   return { fileName, owner: recipeId === null ? { personId } : { recipeId } };
-}
-
-export async function hasEnteredRecipeFrom(accountId: number, personId: number): Promise<boolean> {
-  const found = await query("SELECT id FROM recipes WHERE entered_by = $1 AND person_id = $2 LIMIT 1", [
-    accountId,
-    personId,
-  ]);
-  return found.length > 0;
 }
 
 const PHOTO_STORAGE_LOCK = 100_001;
@@ -96,20 +94,33 @@ export function addRecipePhoto(
   });
 }
 
+/** What the permissions module says about the photo a person has, or about there being none. */
+type MayChange = (photo: PersonPhoto | undefined) => boolean;
+
+/** Why the person's photo cannot be changed, if so. Until the end of the transaction, nobody else can change it. */
+async function lockPersonPhoto(query: Query, personId: number, mayChange: MayChange) {
+  const people = await query("SELECT id FROM people WHERE id = $1 FOR NO KEY UPDATE", [personId]);
+  if (people.length === 0) return "not found";
+  // Someone else may have added one since the page was opened, or while this waited.
+  return mayChange(await findPersonPhoto(personId, query)) ? undefined : "taken";
+}
+
 /** Takes the place of the photo the person had, if any. */
-export function setPersonPhoto(personId: number, photo: NewPhoto): Promise<"added" | "not found"> {
+export function setPersonPhoto(
+  personId: number,
+  photo: NewPhoto,
+  addedBy: number,
+  mayChange: MayChange,
+): Promise<"added" | "taken" | "not found"> {
   return transaction(async (query) => {
-    const people = await query("SELECT id FROM people WHERE id = $1 FOR NO KEY UPDATE", [personId]);
-    if (people.length === 0) return "not found";
+    const refusal = await lockPersonPhoto(query, personId, mayChange);
+    if (refusal) return refusal;
     await claimFiles(query, photo.fileName);
     await query("DELETE FROM photos WHERE person_id = $1", [personId]);
-    await query("INSERT INTO photos (person_id, file_name, width, height, bytes) VALUES ($1, $2, $3, $4, $5)", [
-      personId,
-      photo.fileName,
-      photo.width,
-      photo.height,
-      photo.bytes,
-    ]);
+    await query(
+      "INSERT INTO photos (person_id, file_name, width, height, bytes, added_by) VALUES ($1, $2, $3, $4, $5, $6)",
+      [personId, photo.fileName, photo.width, photo.height, photo.bytes, addedBy],
+    );
     return "added";
   });
 }
@@ -165,8 +176,13 @@ export function deleteRecipePhoto(
   });
 }
 
-export async function deletePersonPhoto(personId: number) {
-  await query("DELETE FROM photos WHERE person_id = $1", [personId]);
+export function deletePersonPhoto(personId: number, mayChange: MayChange): Promise<"deleted" | "taken" | "not found"> {
+  return transaction(async (query) => {
+    const refusal = await lockPersonPhoto(query, personId, mayChange);
+    if (refusal) return refusal;
+    await query("DELETE FROM photos WHERE person_id = $1", [personId]);
+    return "deleted";
+  });
 }
 
 /** False when the photo is gone, or its recipe is deleted. */
