@@ -3,7 +3,31 @@
 export type Role = "member" | "contributor" | "admin";
 
 /** Whoever is signed in. A visitor has no viewer. `currentViewer` in lib/session.ts finds it. */
-export type Viewer = { id: number; displayName: string; role: Role };
+export type Viewer = {
+  id: number;
+  displayName: string;
+  role: Role;
+  /** Whether this session gave a code from the authenticator app, or a recovery code. */
+  provedSecondStep: boolean;
+};
+
+/**
+ * Whether someone may use the powers only an admin has. A password alone is never enough:
+ * until the second step is set up, an admin can do no more than a visitor, and set it up.
+ */
+export function canAdminister(viewer: Viewer | undefined): boolean {
+  return viewer?.role === "admin" && viewer.provedSecondStep;
+}
+
+/** An admin who gave only a password. */
+export function mustSetUpSecondStep(viewer: Pick<Viewer, "role" | "provedSecondStep"> | undefined): boolean {
+  return viewer?.role === "admin" && !viewer.provedSecondStep;
+}
+
+/** Only the admin has a second step. */
+export function canOpenSecondStep(viewer: Viewer | undefined): boolean {
+  return canAdminister(viewer) || mustSetUpSecondStep(viewer);
+}
 
 export type RecipeStatus = "draft" | "published";
 

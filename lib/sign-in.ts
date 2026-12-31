@@ -1,3 +1,4 @@
+import type { Role } from "#lib/permissions.ts";
 import { passwordMatches } from "#lib/passwords.ts";
 import { findSignInAccount } from "#lib/queries/accounts.ts";
 import { giveBackAttempt, takeAttempt, type Limit } from "#lib/rate-limit.ts";
@@ -20,7 +21,7 @@ export async function checkPassword(
   email: string,
   password: string,
   address: string | undefined,
-): Promise<{ accountId: number } | "wrong" | "slowed"> {
+): Promise<{ accountId: number; role: Role; hasSecondStep: boolean } | "wrong" | "slowed"> {
   const limits = signInLimits(email, address);
   if (!(await takeAttempt(limits))) return "slowed";
 
@@ -29,5 +30,5 @@ export async function checkPassword(
   if (!account || !matches) return "wrong";
 
   await giveBackAttempt(limits);
-  return { accountId: account.id };
+  return { accountId: account.id, role: account.role, hasSecondStep: account.hasSecondStep };
 }

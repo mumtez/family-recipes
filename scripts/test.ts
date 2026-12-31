@@ -27,6 +27,7 @@ const dbName = `${runId}-db`;
 const appName = `${runId}-app`;
 const ownerPassword = randomBytes(16).toString("hex");
 const appPassword = randomBytes(16).toString("hex");
+const secretsKey = randomBytes(32).toString("hex");
 const appDatabaseUrl = `postgres://recipes_app:${appPassword}@${dbName}:5432/recipes`;
 
 let child: ChildProcess | undefined;
@@ -92,6 +93,7 @@ async function startApp(): Promise<string> {
         ...["-p", `127.0.0.1:${port}:3000`],
         ...["-e", `DATABASE_URL=${appDatabaseUrl}`],
         ...["-e", `APP_ORIGIN=${baseUrl}`],
+        ...["-e", `SECRETS_KEY=${secretsKey}`],
         ...["-e", "CLIENT_ADDRESS_HEADER=X-Real-IP"],
         appImage,
       );
@@ -148,6 +150,7 @@ async function main(postgresImage: string) {
     TEST_TOOLS_IMAGE: toolsImage,
     TEST_NETWORK: runId,
     TEST_APP_DATABASE_URL: appDatabaseUrl,
+    TEST_SECRETS_KEY: secretsKey,
     TEST_LABEL: label,
   };
   const all = files.length === 0;

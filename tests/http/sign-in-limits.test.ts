@@ -148,6 +148,7 @@ async function startSiteWithoutProxy(): Promise<string> {
     ...["-p", "127.0.0.1::3000"],
     ...["-e", `DATABASE_URL=${process.env.TEST_APP_DATABASE_URL}`],
     ...["-e", `APP_ORIGIN=${baseUrl}`],
+    ...["-e", `SECRETS_KEY=${process.env.TEST_SECRETS_KEY}`],
     process.env.TEST_APP_IMAGE ?? "",
   );
   const site = `http://${docker("port", id, "3000").split("\n")[0]}`;

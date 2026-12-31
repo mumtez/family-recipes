@@ -1,11 +1,13 @@
 import { query } from "#lib/db.ts";
 import type { Role } from "#lib/permissions.ts";
 
-export async function findSignInAccount(
-  email: string,
-): Promise<{ id: number; passwordHash: string } | undefined> {
-  const [account] = await query<{ id: number; passwordHash: string }>(
-    'SELECT id, password_hash AS "passwordHash" FROM accounts WHERE email = $1',
+type SignInAccount = { id: number; passwordHash: string; role: Role; hasSecondStep: boolean };
+
+export async function findSignInAccount(email: string): Promise<SignInAccount | undefined> {
+  const [account] = await query<SignInAccount>(
+    `SELECT id, password_hash AS "passwordHash", role, second_steps.account_id IS NOT NULL AS "hasSecondStep"
+       FROM accounts LEFT JOIN second_steps ON second_steps.account_id = accounts.id
+      WHERE email = $1`,
     [email],
   );
   return account;
