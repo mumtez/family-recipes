@@ -12,7 +12,9 @@ RUN npm run build
 FROM base AS tools
 ENV NODE_ENV=production
 COPY package.json package-lock.json .npmrc ./
-RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+# npm is not needed again, and its own packages often have known problems.
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force \
+  && rm -r /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
 COPY db ./db
 COPY lib ./lib
 COPY scripts ./scripts
@@ -23,7 +25,7 @@ FROM base AS app
 # heif-dec reads iPhone photos. Debian ships its licences in /usr/share/doc.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends libheif-examples libheif-plugin-libde265 \
-  && rm -rf /var/lib/apt/lists/*
+  && rm -r /var/lib/apt/lists/* /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
 # Photos are kept here. A new volume takes over the owner, so the site can write to it.
 RUN mkdir /photos && chown node:node /photos
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 PHOTOS_DIR=/photos

@@ -1,6 +1,26 @@
-# Local use: docker compose up --build
+# Start the site with: docker compose up --build
+
+# No container has a root user, can gain rights, or can write outside the storage given to it here.
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  # Or the logs would grow until the disk is full.
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+# Runs once and ends. It reaches the database and nothing else.
+x-command: &command
+  <<: *locked
+  build: { context: ., target: tools }
+  networks: [database]
+
 services:
   db:
+    <<: *locked
+    user: postgres
+    # Also after the server itself restarts, unless someone stopped it.
+    restart: unless-stopped
     image: postgres:18.7-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run npm run setup}
@@ -9,13 +29,15 @@ services:
     volumes:
       - db:/var/lib/postgresql
       - ./db/init:/docker-entrypoint-initdb.d:ro
+    tmpfs: ["/tmp", "/var/run/postgresql:mode=1777"]
+    networks: [database]
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1"]
       interval: 2s
       retries: 30
 
   migrate:
-    build: { context: ., target: tools }
+    <<: *command
     command: ["node", "db/migrate.ts"]
     environment:
       OWNER_DATABASE_URL: postgres://recipes_owner:${RECIPES_OWNER_PASSWORD}@db:5432/recipes
@@ -24,8 +46,8 @@ services:
 
   # Only when asked for: docker compose run --rm create-admin
   create-admin:
+    <<: *command
     profiles: [commands]
-    build: { context: ., target: tools }
     command: ["node", "db/create-admin.ts"]
     environment:
       DATABASE_URL: postgres://recipes_app:${RECIPES_APP_PASSWORD}@db:5432/recipes
@@ -34,8 +56,8 @@ services:
 
   # Only when asked for: docker compose run --rm create-reset-link
   create-reset-link:
+    <<: *command
     profiles: [commands]
-    build: { context: ., target: tools }
     command: ["node", "db/create-reset-link.ts"]
     environment:
       DATABASE_URL: postgres://recipes_app:${RECIPES_APP_PASSWORD}@db:5432/recipes
@@ -45,8 +67,8 @@ services:
 
   # Only when asked for: docker compose run --rm switch-off-second-step
   switch-off-second-step:
+    <<: *command
     profiles: [commands]
-    build: { context: ., target: tools }
     command: ["node", "db/switch-off-second-step.ts"]
     environment:
       DATABASE_URL: postgres://recipes_app:${RECIPES_APP_PASSWORD}@db:5432/recipes
@@ -54,7 +76,9 @@ services:
       migrate: { condition: service_completed_successfully }
 
   app:
+    <<: *locked
     build: { context: ., target: app }
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${APP_PORT:?run npm run setup}:3000"
     environment:
@@ -65,10 +89,20 @@ services:
       PHOTO_STORAGE_MB: ${PHOTO_STORAGE_MB:-}
     volumes:
       - photos:/photos
+    # For iPhone photos while they are read. It counts as memory.
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    # The default network is there for the port. The database is not on it.
+    networks: [default, database]
     # Unpacking two large photos at once needs most of this.
     mem_limit: 1500m
+    memswap_limit: 1500m
     depends_on:
       migrate: { condition: service_completed_successfully }
+
+networks:
+  # Without a way out, and with nothing else on it.
+  database:
+    internal: true
 
 volumes:
   db:
