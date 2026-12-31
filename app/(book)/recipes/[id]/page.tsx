@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addressId } from "#lib/address-id.ts";
-import { canFinishDraft, visibleRecipeStatuses } from "#lib/permissions.ts";
+import { visibleRecipeStatuses } from "#lib/permissions.ts";
 import { findRecipe } from "#lib/queries/recipes.ts";
 import { shownTitle } from "#lib/recipe-title.ts";
 import { currentViewer } from "#lib/session.ts";
 import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
 import { CurrentLink } from "../../current-link.tsx";
+import { ChangeLinks } from "./change-links.tsx";
 import { Comments } from "./comments/comments.tsx";
 import { Favorite } from "./favorite/favorite.tsx";
 import { AverageRating } from "./rating/average-rating.tsx";
@@ -51,13 +52,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
         </CurrentLink>
       </p>
       <AverageRating recipeId={recipe.id} />
-      {canFinishDraft(await currentViewer(), recipe) && (
-        <p>
-          <CurrentLink href={`/recipes/${recipe.id}/edit`} className={styles.finish}>
-            Finish this draft
-          </CurrentLink>
-        </p>
-      )}
+      <ChangeLinks recipe={recipe} />
       {recipe.description && (
         <p className={page.story} dir="auto">
           {recipe.description}

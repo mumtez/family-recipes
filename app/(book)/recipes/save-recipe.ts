@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { RecipeStatus } from "#lib/permissions.ts";
 import type { RecipeText } from "#lib/queries/recipes.ts";
 import {
   checkRecipe,
@@ -33,14 +34,16 @@ export const signedOut =
 /**
  * Checks the form, saves it with `save`, and opens the recipe. Returns the form with its
  * problems if it cannot be saved. Ask the permissions module before calling it.
+ * `unsaid` is the status when no button was named: never one that surprises anyone.
  */
 export async function saveRecipe(
   typed: TypedRecipe,
   formData: FormData,
   save: (recipe: RecipeText) => Promise<number | "no such person">,
+  unsaid: RecipeStatus = "draft",
 ): Promise<RecipeFormState> {
-  // Anything but the Publish button makes a draft, so nothing is published by accident.
-  const checked = checkRecipe(typed, formData.get("status") === "published" ? "published" : "draft");
+  const asked = formData.get("status");
+  const checked = checkRecipe(typed, asked === "published" || asked === "draft" ? asked : unsaid);
   if ("problems" in checked) return { typed, problems: checked.problems };
 
   const saved = await save(checked.recipe);

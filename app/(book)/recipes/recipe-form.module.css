@@ -115,7 +115,7 @@
   cursor: pointer;
 }
 
-.buttons .draft {
+.buttons .quiet {
   background: none;
   color: var(--leaf);
 }

@@ -64,14 +64,11 @@ export function canAddRecipes(viewer: Viewer | undefined): boolean {
 }
 
 /**
- * Changing a draft's text and publishing it: whoever entered it, while they may still add
- * recipes, and the admin. `enteredBy` is null when no account entered it.
+ * Changing a recipe's text, publishing it and taking it back to a draft: whoever entered it,
+ * while they may still add recipes, and the admin. `enteredBy` is null when no account entered it.
  */
-export function canFinishDraft(
-  viewer: Viewer | undefined,
-  recipe: { status: RecipeStatus; enteredBy: number | null },
-): boolean {
-  if (recipe.status !== "draft" || !viewer) return false;
+export function canEditRecipe(viewer: Viewer | undefined, recipe: { enteredBy: number | null }): boolean {
+  if (!viewer) return false;
   return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
 }
 

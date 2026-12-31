@@ -2,25 +2,26 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addressId } from "#lib/address-id.ts";
-import { canFinishDraft, visibleRecipeStatuses } from "#lib/permissions.ts";
+import { canEditRecipe, visibleRecipeStatuses } from "#lib/permissions.ts";
 import { listPeople } from "#lib/queries/people.ts";
 import { findRecipe, type Recipe } from "#lib/queries/recipes.ts";
 import { currentViewer } from "#lib/session.ts";
 import type { TypedRecipe } from "#lib/validation/recipe.ts";
 import { BookPage } from "../../../book-page.tsx";
 import { RecipeForm } from "../../recipe-form.tsx";
-import { finishDraft } from "./actions.ts";
+import { editRecipe } from "./actions.ts";
 
-// Cached for one request, because the page and its title both need the draft.
-const loadDraft = cache(async (id: string) => {
+// Cached for one request, because the page and its title both need the recipe.
+const loadRecipe = cache(async (id: string) => {
   const viewer = await currentViewer();
   const recipe = await findRecipe(addressId(id) ?? notFound(), visibleRecipeStatuses(viewer));
-  if (!recipe || !canFinishDraft(viewer, recipe)) notFound();
+  if (!recipe || !canEditRecipe(viewer, recipe)) notFound();
   return recipe;
 });
 
 export async function generateMetadata({ params }: PageProps<"/recipes/[id]/edit">): Promise<Metadata> {
-  return { title: `Finish “${(await loadDraft((await params).id)).title}”` };
+  const { status, title } = await loadRecipe((await params).id);
+  return { title: `${status === "draft" ? "Finish" : "Edit"} “${title}”` };
 }
 
 /** A saved recipe as the form shows it. */
@@ -44,15 +45,16 @@ function asTyped(recipe: Recipe): TypedRecipe {
   };
 }
 
-export default async function FinishDraftPage({ params }: PageProps<"/recipes/[id]/edit">) {
-  const draft = await loadDraft((await params).id);
+export default async function EditRecipePage({ params }: PageProps<"/recipes/[id]/edit">) {
+  const recipe = await loadRecipe((await params).id);
   return (
-    <BookPage title="Finish this draft" arabicTitle={null}>
+    <BookPage title={recipe.status === "draft" ? "Finish this draft" : "Edit this recipe"} arabicTitle={null}>
       <RecipeForm
-        action={finishDraft}
+        action={editRecipe}
         people={await listPeople({ everyone: true })}
-        typed={asTyped(draft)}
-        recipeId={draft.id}
+        typed={asTyped(recipe)}
+        recipeId={recipe.id}
+        status={recipe.status}
       />
     </BookPage>
   );

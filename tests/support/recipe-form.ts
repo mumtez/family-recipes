@@ -1,17 +1,24 @@
 import { decode, submitForm } from "./forms.ts";
 import { request } from "./http.ts";
 
-type Send = { headers: Record<string, string>; changeHeaders?: Record<string, string> };
+type Send = {
+  headers: Record<string, string>;
+  changeHeaders?: Record<string, string>;
+  beforeSending?: () => Promise<unknown>;
+};
 
 export const addRecipe = (button: "Publish" | "Save as draft", fields: Record<string, string>, options: Send) =>
   submitForm("/recipes/new", button, fields, options);
 
-export const changeDraft = (
-  address: string,
-  button: "Publish" | "Save as draft",
-  fields: Record<string, string>,
-  options: Send,
-) => submitForm(`${address}/edit`, button, fields, options);
+/** The buttons say what they do to the recipe as it is: a draft, a published one, or one that has moved on. */
+type EditButton =
+  | "Publish"
+  | "Save as draft"
+  | "Save changes"
+  | "Hide from visitors and save as a draft"
+  | "Save mine instead";
+
+export const editRecipe = (address: string, button: EditButton, fields: Record<string, string>, options: Send) => submitForm(`${address}/edit`, button, fields, options);
 
 /** The address of the recipe that sending the form led to. */
 export function savedAddress(response: Response): string {

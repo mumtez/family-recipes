@@ -165,12 +165,11 @@ export function addRecipe(recipe: RecipeText, enteredBy: number): Promise<number
   });
 }
 
-/** Changes a draft, and adds its person if they are new: both or neither. */
-export function changeDraft(id: number, recipe: RecipeText): Promise<"changed" | "not a draft" | "no such person"> {
+/** Changes a recipe, and adds its person if they are new: both or neither. */
+export function changeRecipe(id: number, recipe: RecipeText): Promise<"changed" | "gone" | "no such person"> {
   return transaction(async (query) => {
-    // Someone else may have published it since the caller looked.
-    const drafts = await query("SELECT id FROM recipes WHERE id = $1 AND status = 'draft' FOR UPDATE", [id]);
-    if (drafts.length === 0) return "not a draft";
+    const found = await query("SELECT id FROM recipes WHERE id = $1 FOR UPDATE", [id]);
+    if (found.length === 0) return "gone";
     const personId = await personOf(recipe, query);
     if (personId === undefined) return "no such person";
     await query(
