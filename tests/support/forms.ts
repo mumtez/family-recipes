@@ -12,12 +12,13 @@ function attribute(tag: string, name: string): string | undefined {
  * Opens a page and sends the form behind the named button, as a browser does before any
  * script has loaded. This works for Server Actions and for forms with an address of their own.
  * `headers` go on both requests; `changeHeaders` only on the one that sends the form.
+ * `beforeSending` is for what happens on the site while the page is open.
  */
 export async function submitForm(
   path: string,
   button: string,
   fields: Record<string, string> = {},
-  options: { headers?: Record<string, string>; changeHeaders?: Record<string, string> } = {},
+  options: { headers?: Record<string, string>; changeHeaders?: Record<string, string>; beforeSending?: () => Promise<unknown> } = {},
 ): Promise<Response> {
   const html = await (await request(path, { headers: options.headers })).text();
   const form = (html.match(/<form\b.*?<\/form>/gs) ?? []).find((candidate) =>
@@ -36,6 +37,7 @@ export async function submitForm(
   const body = isMultipart ? new FormData() : new URLSearchParams();
   for (const [name, value] of values) body.append(name, value);
 
+  await options.beforeSending?.();
   return request(attribute(formTag, "action") || path, {
     method: "POST",
     headers: { ...options.headers, ...options.changeHeaders },

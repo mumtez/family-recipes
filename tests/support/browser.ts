@@ -14,6 +14,8 @@ export function watchForProblems(page: Page): string[] {
 }
 
 export async function expectAccessible(page: Page) {
+  // Next takes the title away for a moment while a form's answer changes the page.
+  await expect(page).toHaveTitle(/./);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 }
 

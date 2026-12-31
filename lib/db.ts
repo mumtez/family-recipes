@@ -21,3 +21,23 @@ export async function query<Row extends QueryResultRow>(sql: string, values: unk
   const { rows } = await pool().query<Row>(sql, values);
   return rows;
 }
+
+type Query = typeof query;
+
+/** Runs several statements that must all happen or not at all. They must use the `query` passed in. */
+export async function transaction<Result>(work: (query: Query) => Promise<Result>): Promise<Result> {
+  const client = await pool().connect();
+  let failure: unknown;
+  try {
+    await client.query("BEGIN");
+    const result = await work(async (sql, values = []) => (await client.query(sql, values)).rows);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    failure = error;
+    throw error;
+  } finally {
+    // Closing the connection also undoes what was not committed.
+    client.release(failure !== undefined);
+  }
+}

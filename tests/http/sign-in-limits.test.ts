@@ -1,11 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { randomInt } from "node:crypto";
-import { setTimeout as sleep } from "node:timers/promises";
 import { expect, test } from "vitest";
 import { createAccount, testPassword } from "../support/accounts.ts";
 import { db, unique } from "../support/data.ts";
 import { submitForm } from "../support/forms.ts";
-import { baseUrl } from "../support/http.ts";
+import { secondSiteHost, startSecondSite } from "../support/second-site.ts";
 
 // The test site trusts X-Real-IP, as if a proxy in front of it had set it.
 const newAddress = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`;
@@ -127,10 +125,9 @@ test("a visitor cannot pass for someone else with other address headers", async 
 });
 
 test("without the setting, no address header is believed", async () => {
-  const site = await startSiteWithoutProxy();
+  const site = await startSecondSite();
   const { email } = await createAccount();
-  // Tests reach this copy at another port than the address it was given.
-  const host = { "X-Forwarded-Host": new URL(baseUrl).host };
+  const host = secondSiteHost;
 
   for (let attempt = 0; attempt < 5; attempt++) {
     expect(await fail(1, email, { ...host, ...from(newAddress()) }, site)).toEqual(["wrong"]);
@@ -139,22 +136,3 @@ test("without the setting, no address header is believed", async () => {
   expect(await trySignIn(email, testPassword, { ...host, ...from(newAddress()) }, site)).toBe("slowed");
   expect(await trySignIn((await createAccount()).email, testPassword, host, site)).toBe("in");
 });
-
-/** A second copy of the site on the same database. The test script removes it by its label. */
-async function startSiteWithoutProxy(): Promise<string> {
-  const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" }).trim();
-  const id = docker(
-    ...["run", "-d", "--label", process.env.TEST_LABEL ?? "", "--network", process.env.TEST_NETWORK ?? ""],
-    ...["-p", "127.0.0.1::3000"],
-    ...["-e", `DATABASE_URL=${process.env.TEST_APP_DATABASE_URL}`],
-    ...["-e", `APP_ORIGIN=${baseUrl}`],
-    ...["-e", `SECRETS_KEY=${process.env.TEST_SECRETS_KEY}`],
-    process.env.TEST_APP_IMAGE ?? "",
-  );
-  const site = `http://${docker("port", id, "3000").split("\n")[0]}`;
-  for (let attempt = 0; attempt < 60; attempt++) {
-    if ((await fetch(`${site}/health`).catch(() => undefined))?.ok) return site;
-    await sleep(250);
-  }
-  throw new Error("The second site did not start");
-}
