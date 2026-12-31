@@ -48,7 +48,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
       </p>
       {canFinishDraft(await currentViewer(), recipe) && (
         <p>
-          <CurrentLink href={`/recipes/${recipe.id}/edit`} className={styles.person}>
+          <CurrentLink href={`/recipes/${recipe.id}/edit`} className={styles.finish}>
             Finish this draft
           </CurrentLink>
         </p>

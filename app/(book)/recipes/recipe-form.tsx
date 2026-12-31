@@ -63,7 +63,7 @@ export function RecipeForm({ action, people, typed, recipeId }: Props) {
       </p>
       {(state.message || hasProblems) && (
         <p role="alert" tabIndex={-1} className={styles.problem}>
-          {state.message ?? "Not saved yet. See the notes beside the fields below."}
+          {state.message ?? "Not saved yet. The fields marked below need a change."}
         </p>
       )}
       {recipeId !== undefined && <input type="hidden" name="recipeId" value={recipeId} />}
@@ -122,9 +122,9 @@ export function RecipeForm({ action, people, typed, recipeId }: Props) {
         <textarea {...control("description")} dir="auto" rows={4} />,
       )}
       <div className={styles.numbers}>
-        {field("servings", "Serves (optional)", <input {...control("servings")} inputMode="numeric" />)}
-        {field("prepMinutes", "Prep minutes (optional)", <input {...control("prepMinutes")} inputMode="numeric" />)}
-        {field("cookMinutes", "Cook minutes (optional)", <input {...control("cookMinutes")} inputMode="numeric" />)}
+        {field("servings", "Serves", <input {...control("servings")} inputMode="numeric" />)}
+        {field("prepMinutes", "Prep minutes", <input {...control("prepMinutes")} inputMode="numeric" />)}
+        {field("cookMinutes", "Cook minutes", <input {...control("cookMinutes")} inputMode="numeric" />)}
       </div>
       {field(
         "ingredients",

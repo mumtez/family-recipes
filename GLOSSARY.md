@@ -7,6 +7,9 @@ A website that keeps a family's recipes, each one credited to the relative it co
 **Recipe**:
 One person's way of making a dish. Two people's versions of the same dish are two recipes.
 
+**Draft**:
+A recipe that is not finished yet. Only people who are signed in can see it.
+
 **Person**:
 The relative a recipe comes from. A person does not need to be able to sign in.
 _Avoid_: Author, user, owner
