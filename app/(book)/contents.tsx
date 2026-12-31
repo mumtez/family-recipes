@@ -1,5 +1,6 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { canAddRecipes, canRateAndKeepFavorites, canSeeEveryPerson } from "#lib/permissions.ts";
+import { canAddRecipes, canOpenTrash, canRateAndKeepFavorites, canSeeEveryPerson } from "#lib/permissions.ts";
 import { listPeople } from "#lib/queries/people.ts";
 import { currentViewer } from "#lib/session.ts";
 import { ContentsPane } from "./contents-pane.tsx";
@@ -21,6 +22,13 @@ export async function Contents({ children }: { children: ReactNode }) {
           <CurrentLink href="/recipes/new" className={styles.person}>
             Add a recipe
           </CurrentLink>
+        </p>
+      )}
+      {canOpenTrash(viewer) && (
+        <p>
+          <Link href="/admin/trash" prefetch={false} className={styles.person}>
+            Trash
+          </Link>
         </p>
       )}
       {people.length > 0 && (

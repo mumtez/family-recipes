@@ -100,8 +100,8 @@ export function UploadForm({ action, label, room, problem }: Props) {
         <form action={action} method="post" encType="multipart/form-data">
           <label htmlFor="photo">{label}</label>
           <p id="photo-hint" className={styles.hint}>
-            JPEG, PNG, WebP or iPhone photos, up to 15 MB each.
-            {hasScripts && " They are added as soon as you choose them."}
+            {room > 1 ? "JPEG, PNG, WebP or iPhone photos, up to 15 MB each." : "A JPEG, PNG, WebP or iPhone photo, up to 15 MB."}
+            {hasScripts && (room > 1 ? " They are added as soon as you choose them." : " It is added as soon as you choose it.")}
           </p>
           <input
             ref={input}
@@ -113,6 +113,7 @@ export function UploadForm({ action, label, room, problem }: Props) {
             required
             aria-describedby="photo-hint"
             onChange={addChosen}
+            className={hasScripts ? styles.emptied : undefined}
           />
           {!hasScripts && <button className={styles.button}>Add photo</button>}
         </form>

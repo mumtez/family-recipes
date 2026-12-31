@@ -59,7 +59,9 @@ export default async function RecipePhotosPage({ params, searchParams }: PagePro
       {canAddPerson && (
         <p className={page.quiet}>
           <CurrentLink href={`/people/${recipe.personId}/photo`} className={styles.back}>
-            Add a photo of <bdi>{recipe.personName}</bdi>
+            <span>
+              Add a photo of <bdi>{recipe.personName}</bdi>
+            </span>
           </CurrentLink>
         </p>
       )}

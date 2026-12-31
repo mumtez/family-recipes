@@ -143,7 +143,7 @@ test("the comments of a disabled account stay", async () => {
 test("a recipe that is deleted takes its comments with it", async () => {
   const comment = await createComment((await createAccount()).id);
 
-  // No page deletes recipes yet, and one that is gone has no page to look at.
+  // No page removes a recipe for good, and one that is gone has no page to look at.
   await db.query("DELETE FROM recipes WHERE id = $1", [comment.recipe_id]);
 
   expect((await db.query("SELECT FROM comments WHERE id = $1", [comment.id])).rowCount).toBe(0);

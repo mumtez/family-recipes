@@ -153,6 +153,7 @@ async function main(postgresImage: string) {
     TEST_DATABASE_URL: ownerUrl(docker("port", dbName, "5432").split("\n")[0] ?? ""),
     TEST_APP_IMAGE: appImage,
     TEST_APP_CONTAINER: appName,
+    TEST_PHOTOS_VOLUME: photosVolume,
     TEST_TOOLS_IMAGE: toolsImage,
     TEST_NETWORK: runId,
     TEST_APP_DATABASE_URL: appDatabaseUrl,

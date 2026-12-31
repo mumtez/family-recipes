@@ -54,6 +54,11 @@
   font-size: 1rem;
 }
 
+/* What was chosen is in the list below, and the field would always say that nothing was. */
+.upload .emptied {
+  font-size: 0;
+}
+
 .upload input::file-selector-button,
 .button {
   min-height: 2.75rem;

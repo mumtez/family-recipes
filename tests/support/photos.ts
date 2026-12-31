@@ -1,5 +1,8 @@
 import { execFileSync } from "node:child_process";
+import { signInAs } from "./accounts.ts";
+import { createRecipe, db } from "./data.ts";
 import { request } from "./http.ts";
+import { jpeg } from "./pictures.ts";
 import { pageIn } from "./recipe-form.ts";
 
 type Headers = Record<string, string>;
@@ -34,4 +37,20 @@ export async function openPhoto(id: number | undefined, size: number | string = 
 export function filesKept(container = process.env.TEST_APP_CONTAINER ?? ""): string[] {
   const list = execFileSync("docker", ["exec", container, "ls", "/photos"], { encoding: "utf8" });
   return list.split("\n").filter((name) => name !== "");
+}
+
+/** The name a photo's files are kept under. No page tells it, so this asks the database. */
+export async function fileNameOf(photoId: number | undefined): Promise<string> {
+  const { rows } = await db.query<{ file_name: string }>("SELECT file_name FROM photos WHERE id = $1", [photoId]);
+  return rows[0]?.file_name ?? "no such photo";
+}
+
+/** A contributor, a recipe they entered and its photos, in order. */
+export async function recipeWithPhotos(count: number, values: Parameters<typeof createRecipe>[0] = {}) {
+  const { account, headers } = await signInAs("contributor");
+  const recipe = await createRecipe({ ...values, entered_by: account.id });
+  const file = await jpeg(60, 80);
+  for (let sent = 0; sent < count; sent++) await uploadTo(recipe, file, headers);
+  const photos = (await photosOn(`/recipes/${recipe.id}`, headers)).map(({ id }) => id);
+  return { account, headers, recipe, photos };
 }

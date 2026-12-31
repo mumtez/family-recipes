@@ -7,17 +7,20 @@ export const secondSiteHost = { "X-Forwarded-Host": new URL(baseUrl).host };
 
 /**
  * A second copy of the site, with no proxy in front of it. The test script removes it by its label.
- * It uses the same database, looking for tables first in `schema` if one is given.
+ * It uses the same database and photos, looking for tables first in `schema` if one is given.
+ * `options` go to `docker run`, such as another folder for photos or another setting.
  */
-export async function startSecondSite(schema?: string): Promise<string> {
+export async function startSecondSite(schema?: string, options: string[] = []): Promise<string> {
   const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" }).trim();
-  const options = schema ? `?options=${encodeURIComponent(`-c search_path=${schema},public`)}` : "";
+  const search = schema ? `?options=${encodeURIComponent(`-c search_path=${schema},public`)}` : "";
   const id = docker(
     ...["run", "-d", "--label", process.env.TEST_LABEL ?? "", "--network", process.env.TEST_NETWORK ?? ""],
     ...["-p", "127.0.0.1::3000"],
-    ...["-e", `DATABASE_URL=${process.env.TEST_APP_DATABASE_URL}${options}`],
+    ...["-e", `DATABASE_URL=${process.env.TEST_APP_DATABASE_URL}${search}`],
     ...["-e", `APP_ORIGIN=${baseUrl}`],
     ...["-e", `SECRETS_KEY=${process.env.TEST_SECRETS_KEY}`],
+    ...["-v", `${process.env.TEST_PHOTOS_VOLUME}:/photos`],
+    ...options,
     process.env.TEST_APP_IMAGE ?? "",
   );
   const site = `http://${docker("port", id, "3000").split("\n")[0]}`;

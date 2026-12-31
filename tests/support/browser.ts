@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import type { Role } from "#lib/permissions.ts";
 import { createAccount, testPassword } from "./accounts.ts";
+import { baseUrl } from "./http.ts";
+import { adminWithSecondStep } from "./second-step.ts";
 
 /** Collects script errors and anything the Content Security Policy blocks. Call before page.goto. */
 export function watchForProblems(page: Page): string[] {
@@ -38,5 +40,13 @@ export async function signInBrowser(page: Page, role: Role) {
   await expect(page.getByText(account.display_name)).toBeVisible();
   // The name can show a moment before the rest of the next page.
   await expect(page.getByRole("main")).toBeVisible();
+  return account;
+}
+
+/** Opens the site as an admin who has given the second step, which has browser tests of its own. */
+export async function becomeAdmin(page: Page) {
+  const { account, headers } = await adminWithSecondStep();
+  const [name = "", value = ""] = headers.Cookie.split("=");
+  await page.context().addCookies([{ name, value, domain: new URL(baseUrl).hostname, path: "/", secure: true, httpOnly: true }]);
   return account;
 }

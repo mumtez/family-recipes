@@ -20,10 +20,13 @@ export async function findPersonPhoto(personId: number): Promise<Photo | undefin
 
 export type PhotoOwner = { recipeId: number } | { personId: number };
 
-/** Where a photo's files are, and whose it is. */
+/** Where a photo's files are, and whose it is. The photos of a deleted recipe are not found. */
 export async function findPhoto(id: number): Promise<{ fileName: string; owner: PhotoOwner } | undefined> {
   const [photo] = await query<{ fileName: string; recipeId: number | null; personId: number }>(
-    `SELECT file_name AS "fileName", recipe_id AS "recipeId", person_id AS "personId" FROM photos WHERE id = $1`,
+    `SELECT file_name AS "fileName", recipe_id AS "recipeId", photos.person_id AS "personId"
+       FROM photos
+       LEFT JOIN recipes ON recipes.id = photos.recipe_id
+      WHERE photos.id = $1 AND (photos.person_id IS NOT NULL OR recipes.id IS NOT NULL)`,
     [id],
   );
   if (!photo) return undefined;
@@ -166,8 +169,12 @@ export async function deletePersonPhoto(personId: number) {
   await query("DELETE FROM photos WHERE person_id = $1", [personId]);
 }
 
+/** False when the photo is gone, or its recipe is deleted. */
 export async function changeCaption(photoId: number, caption: string | null): Promise<boolean> {
-  const changed = await query("UPDATE photos SET caption = $2 WHERE id = $1 RETURNING id", [photoId, caption]);
+  const changed = await query(
+    "UPDATE photos SET caption = $2 WHERE id = $1 AND recipe_id IN (SELECT id FROM recipes) RETURNING id",
+    [photoId, caption],
+  );
   return changed.length > 0;
 }
 

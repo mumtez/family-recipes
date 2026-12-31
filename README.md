@@ -2,7 +2,7 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** in progress. Anyone can browse and search the recipes by category and by person, the admin can sign in with a second step and invite family members, and contributors can add recipes and people, as drafts or published. Signed-in family members can comment, rate recipes and keep private favorites.
+**Status:** in progress. Anyone can browse and search the recipes by category and by person, the admin can sign in with a second step and invite family members, and contributors can add recipes and people, as drafts or published. Signed-in family members can comment, rate recipes and keep private favorites. Whoever entered a recipe can add photos to it and to its person's page, or delete it, and the admin can restore it for 30 days.
 
 ## Run it on your computer
 
@@ -27,6 +27,8 @@ docker compose run --rm create-admin
 
 The admin invites everyone else on the site, under **Accounts**. That page also makes password reset links, changes roles and disables accounts. The site sends no email: copy each link and send it yourself. An invite works once, for 7 days; a reset link works once, for 1 hour.
 
+A deleted recipe waits in the **Trash**, which the admin opens from the contents. The site removes it for good after 30 days: it checks when it starts and then once a day.
+
 An admin who is locked out can get a reset link on the server. This asks for the account's email and prints the link:
 
 ```sh
@@ -36,6 +38,18 @@ docker compose run --rm create-reset-link
 Sign in with Chrome, Edge or Firefox: Safari does not keep secure cookies from a local address without HTTPS.
 
 If port 3000 is taken, change both `APP_PORT` and `APP_ORIGIN` in `.env`. `docker compose down` stops the site and keeps its data; adding `-v` deletes the data.
+
+## Photos
+
+A recipe can have up to 10 photos and a person one. Whoever entered the recipe adds them from its page, and the admin can for every recipe. The site takes JPEG, PNG, WebP and iPhone (HEIC) photos of up to 15 MB. It keeps only fresh copies in three sizes, without the location and other notes that phones put in, and never the original.
+
+**Back up the photos together with the database.** The pictures are files in the `photos` volume, mounted at `/photos` in the `app` container; the database holds only their order, captions and file names. A backup needs both volumes, and restoring only one leaves recipes with missing photos, or files that nothing refers to.
+
+All photos together may take 5000 MB. To change that, set `PHOTO_STORAGE_MB` in `.env` and restart. A photo takes about half a megabyte in its three sizes, and photos of deleted recipes count until the recipe is removed for good.
+
+A new volume gets the right owner by itself. If you mount a folder of the server instead, it must belong to user and group 1000, or the site stops at startup and names `PHOTOS_DIR`.
+
+A proxy in front of the site must let requests of 16 MB through. The `app` container may use 1500 MB of memory, which two large photos at once can need. The decoder for iPhone photos often gets security fixes, so rebuild the image at least once a month with `docker compose build --pull --no-cache app`.
 
 ## The admin's second step
 

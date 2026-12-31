@@ -34,7 +34,6 @@ export function createPerson(values: PersonValues = {}) {
 
 type RecipeValues = {
   person_id?: number;
-  entered_by?: number;
   title?: string;
   arabic_title?: string | null;
   description?: string | null;
@@ -46,6 +45,7 @@ type RecipeValues = {
   steps?: string[];
   notes?: string | null;
   status?: "draft" | "published";
+  entered_by?: number;
 };
 
 /** A published recipe from a new person, unless told otherwise. */
@@ -58,4 +58,12 @@ export async function createRecipe(values: RecipeValues = {}) {
     status: "published",
     ...values,
   });
+}
+
+/** Deletes a recipe as the site does, now or some days ago, without a page to do it from. */
+export async function putInTrash(recipe: { id: number }, deletedBy: { id: number }, daysAgo = 0) {
+  await db.query(
+    "UPDATE recipes SET deleted_at = now() - make_interval(days => $3), deleted_by = $2 WHERE id = $1",
+    [recipe.id, deletedBy.id, daysAgo],
+  );
 }

@@ -76,6 +76,15 @@ export function canFinishDraft(
 }
 
 /**
+ * Deleting a recipe, draft or published: whoever entered it, while they may still add recipes,
+ * and the admin.
+ */
+export function canDeleteRecipe(viewer: Viewer | undefined, recipe: { enteredBy: number | null }): viewer is Viewer {
+  if (!viewer) return false;
+  return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
+}
+
+/**
  * Adding, ordering, captioning and removing a recipe's photos: whoever entered it, while they
  * may still add recipes, and the admin.
  */
@@ -105,5 +114,10 @@ export function canDeleteComment(viewer: Viewer | undefined, authorId: number): 
 
 /** Inviting people, and changing, disabling or resetting accounts. */
 export function canManageAccounts(viewer: Viewer | undefined): boolean {
+  return canAdminister(viewer);
+}
+
+/** Seeing what was deleted, and bringing it back. */
+export function canOpenTrash(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);
 }
