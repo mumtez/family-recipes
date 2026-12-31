@@ -30,7 +30,7 @@ export function RecipeForm({ action, people, typed, recipeId, version, status: o
     status: openedAs,
   });
   const { newer } = state;
-  const status = newer?.status ?? state.status;
+  const status = newer?.status ?? state.status ?? openedAs;
   const form = useRef<HTMLFormElement>(null);
   const hasProblems = Object.keys(state.problems).length > 0;
 
