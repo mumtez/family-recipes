@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { addressId } from "#lib/address-id.ts";
 import { markChangedLines, type Line } from "#lib/changed-lines.ts";
-import { broughtBack, findEarlierVersion, recipeParts } from "#lib/queries/recipe-versions.ts";
+import { afterRestoring, findEarlierVersion, recipeParts } from "#lib/queries/recipe-versions.ts";
 import { BookPage } from "../../../../book-page.tsx";
 import page from "../../../../book-page.module.css";
 import { CurrentLink } from "../../../../current-link.tsx";
@@ -10,7 +10,7 @@ import { ChangeTime } from "../../../change-time.tsx";
 import { loadRecipeWithVersions } from "../load.ts";
 import { linesOf, partNames } from "../parts.ts";
 import styles from "../versions.module.css";
-import { BringBackForm } from "./form.tsx";
+import { RestoreForm } from "./form.tsx";
 
 export async function generateMetadata({ params }: PageProps<"/recipes/[id]/versions/[version]">): Promise<Metadata> {
   const { id, version } = await params;
@@ -31,9 +31,9 @@ export default async function VersionPage({ params }: PageProps<"/recipes/[id]/v
   const { id, version } = await params;
   const now = await loadRecipeWithVersions(id);
   const earlier = (await findEarlierVersion(now.id, addressId(version) ?? notFound())) ?? notFound();
-  const { personId, status } = broughtBack(earlier, now);
+  const { personId, status } = afterRestoring(earlier, now);
 
-  // What bringing it back would change, so not the name of someone who is gone.
+  // What restoring it would change, so not the name of someone who is gone.
   const result = earlier.personId === null ? { ...earlier, personName: now.personName } : earlier;
   const parts = recipeParts.map((part) => {
     const [before, after] = [linesOf(result, part), linesOf(now, part)];
@@ -68,7 +68,7 @@ export default async function VersionPage({ params }: PageProps<"/recipes/[id]/v
       )}
 
       {different.length === 0 ? (
-        <p className={page.quiet}>The text is the same as in the recipe now, so there is nothing to bring back.</p>
+        <p className={page.quiet}>The text is the same as in the recipe now, so there is nothing to restore.</p>
       ) : (
         <>
           <h2>What is different</h2>
@@ -104,7 +104,7 @@ export default async function VersionPage({ params }: PageProps<"/recipes/[id]/v
 
       {different.length > 0 && (
         <>
-          <h2>Bring it back</h2>
+          <h2>Restore it</h2>
           <p className={page.quiet}>
             The recipe gets the text of this version. The text it has now is kept, as version {now.version}.{" "}
             {now.status === "draft"
@@ -112,7 +112,7 @@ export default async function VersionPage({ params }: PageProps<"/recipes/[id]/v
               : status === "draft" &&
                 "This version has no ingredients or no method, so the recipe becomes a draft and visitors no longer see it."}
           </p>
-          <BringBackForm recipeId={now.id} version={earlier.version} newest={now.version} />
+          <RestoreForm recipeId={now.id} version={earlier.version} newest={now.version} />
         </>
       )}
     </BookPage>

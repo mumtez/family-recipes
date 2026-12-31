@@ -20,6 +20,7 @@ Names follow `GLOSSARY.md`. Add files of your own rather than growing shared one
 | Encrypting the few secrets that must be readable again | `lib/secrets.ts` |
 | Invite and reset links, and the form behind them | `lib/links.ts`, `app/choose-password.tsx` |
 | The gate for everything under `/admin` | `app/admin/gate.ts` |
+| Deleting, restoring and removing recipes for good, and the daily run that does the last | `lib/queries/trash.ts`, `lib/empty-trash.ts` |
 | Rate limits, stored in the database, and the visitor's address for them | `lib/rate-limit.ts`, `lib/client-address.ts` |
 | Required settings, checked at startup | `lib/settings.ts` |
 | Schema changes: `NN0_short_name.sql`, `NN` being the ticket. Never edit one that is merged | `db/migrations/` |
@@ -36,6 +37,7 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 - **Sessions:** only `startSession()` signs anyone in, after everything the account must prove is proven. Whatever changes an account's role, access or password ends its sessions and pending sign-ins in the same transaction. Hold a half-finished sign-in in a record of its own, never in a session.
 - **Rate limits:** call `takeAttempt()` before the costly or guessable work, and `giveBackAttempt()` after a success if only failures should count. Every limit ends by itself, and one stranger must not be able to use up someone else's.
 - **People:** to a visitor, a person exists only once a recipe of theirs is published. Pass `canSeeEveryPerson()` to the queries for people.
+- **Deleted recipes:** the database hides them from every query except those in `lib/queries/trash.ts`. Nothing hides what belongs to a recipe, such as a comment, so join `recipes` when you look it up by its own number. Add new pages and forms to the lists in `tests/http/deleted-recipe.test.ts`. The tests connect as the owner, who sees everything.
 - **After a change** to recipes or people, call `revalidatePath("/", "layout")`: the contents beside every page show them.
 - **Forms:** use `useActionState`, and return what was typed (never a password) with the problem, so forms also work before scripts load.
 - **Input:** treat addresses, forms and files as hostile, and check them on the server with `safeParse(Object.fromEntries(formData))`. Store plain text and let React escape it.
@@ -54,7 +56,7 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 - Set up rows with `tests/support/data.ts`. All tests share one database, so each makes its own rows with `unique()` names and never empties a table.
 - Send forms with `submitForm(page, button, fields)` from `tests/support/forms.ts`. It works for actions and handlers.
 - Fill in the recipe form with `tests/support/recipe-form.ts`, which also reads back what it holds and its problems.
-- Act as a role with `signInAs(role)` from `tests/support/accounts.ts`, and send the `headers` it returns. In browser tests use `signInBrowser(page, role)`.
+- Act as a role with `signInAs(role)` from `tests/support/accounts.ts`, and send the `headers` it returns. In browser tests use `signInBrowser(page, role)`, or `becomeAdmin(page)` for an admin with powers.
 - `signInAs("admin")` gives only a password, so that admin has no powers yet. `adminWithSecondStep()` from `tests/support/second-step.ts` has them.
 - Run a server command with `runTool()` from `tests/support/tools.ts`.
 - To act as another address, send `X-Real-IP`, which the test site trusts.

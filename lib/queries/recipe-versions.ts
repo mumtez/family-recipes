@@ -104,6 +104,9 @@ export const recipeParts = [
 ] as const;
 export type RecipePart = (typeof recipeParts)[number];
 
+// The database hides deleted recipes, but not what belongs to them.
+const isNotInTrash = "EXISTS (SELECT FROM recipes WHERE recipes.id = recipe_id)";
+
 /** One line in the list of a recipe's versions. `changed` is what became different from the one before. */
 export type VersionSummary = {
   version: number;
@@ -143,7 +146,8 @@ export function listVersions(recipeId: number): Promise<VersionSummary[]> {
               ].join(", ")}
             ], NULL) END AS changed
        FROM (
-         SELECT version, changed_at, changed_by, person_name, ${columns} FROM recipe_versions WHERE recipe_id = $1
+         SELECT version, changed_at, changed_by, person_name, ${columns} FROM recipe_versions
+          WHERE recipe_id = $1 AND ${isNotInTrash}
          UNION ALL
          SELECT version, changed_at, changed_by, people.name, ${columns}
            FROM recipes JOIN people ON people.id = recipes.person_id
@@ -177,18 +181,18 @@ export async function findEarlierVersion(
        FROM recipe_versions
        LEFT JOIN people ON people.id = person_id
        LEFT JOIN accounts ON accounts.id = changed_by
-      WHERE recipe_id = $1 AND version = $2`,
+      WHERE recipe_id = $1 AND version = $2 AND ${isNotInTrash}`,
     [recipeId, version],
   );
   return found;
 }
 
 /**
- * What a recipe becomes when a version is brought back. Its text returns, but nothing is
+ * What a recipe becomes when a version is restored. Its text returns, but nothing is
  * published by it, and an unfinished text makes the recipe a draft. When the person of that time
  * is gone, the recipe stays with the one it has now.
  */
-export function broughtBack(
+export function afterRestoring(
   version: RecipeVersion,
   now: { personId: number; status: RecipeStatus },
 ): { personId: number; status: RecipeStatus } {
@@ -197,7 +201,7 @@ export function broughtBack(
 }
 
 /** Puts an earlier version in place of the newest, which is kept. `startedFrom` is as for `changeRecipe`. */
-export function bringBackVersion(
+export function restoreVersion(
   recipeId: number,
   version: number,
   startedFrom: number,
@@ -211,7 +215,7 @@ export function bringBackVersion(
 
     // They may have been deleted a moment ago.
     if (earlier.personId !== null && !(await holdPerson(query, earlier.personId))) earlier.personId = null;
-    const { personId, status } = broughtBack(earlier, now);
+    const { personId, status } = afterRestoring(earlier, now);
     const values = valuesOf(personId, { ...earlier, status });
     if (!(await isSameAsNow(query, recipeId, values))) await saveNextVersion(query, recipeId, values, changedBy);
     return "changed";

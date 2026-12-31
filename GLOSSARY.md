@@ -10,6 +10,10 @@ One person's way of making a dish. Two people's versions of the same dish are tw
 **Draft**:
 A recipe that is not finished yet. Only people who are signed in can see it.
 
+**Trash**:
+Where a deleted recipe waits for 30 days, hidden from everyone but the admin, who can restore it. After that it is removed for good.
+_Avoid_: Archive, bin
+
 **Person**:
 The relative a recipe comes from. A person does not need to be able to sign in.
 _Avoid_: Author, user, owner

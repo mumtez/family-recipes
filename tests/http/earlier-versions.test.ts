@@ -30,7 +30,7 @@ async function newRecipe(button: "Publish" | "Save as draft" = "Publish") {
 const edit = (address: string, fields: Record<string, string>) =>
   editRecipe(address, "Save changes", fields, { headers: author.headers });
 const restore = (address: string, version: number) =>
-  submitForm(`${address}/versions/${version}`, "Bring back this version", {}, { headers: admin.headers });
+  submitForm(`${address}/versions/${version}`, "Restore this version", {}, { headers: admin.headers });
 /** Each line of the list: the version, who changed it and what. */
 const versionsOf = async (address: string) =>
   [...(await readPage(`${address}/versions`, admin.headers)).matchAll(/<li\b[^>]*>(.*?)<\/li>/gs)].map(([, line]) =>
@@ -75,7 +75,7 @@ test("saving a draft keeps the version before it too, and saving without a chang
   expect(await versionsOf(address)).toHaveLength(2);
 });
 
-test("bringing back a version makes a new one, so nothing is lost", async () => {
+test("restoring a version makes a new one, so nothing is lost", async () => {
   const { typed, address } = await newRecipe();
   await edit(address, { ...typed, title: "Spoiled <b>soup</b>", ingredients: "Water\nSalt" });
 
@@ -97,7 +97,7 @@ test("bringing back a version makes a new one, so nothing is lost", async () => 
 });
 
 test.each(["visitor", "member", "contributor", "admin with only a password"] as const)(
-  "a %s cannot see or bring back earlier versions, even by sending the form directly",
+  "a %s cannot see or restore earlier versions, even by sending the form directly",
   async (who) => {
     const { typed, address } = await newRecipe();
     await edit(address, { ...typed, title: unique("Newer") });
@@ -108,7 +108,7 @@ test.each(["visitor", "member", "contributor", "admin with only a password"] as 
     for (const path of ["versions", "versions/1"]) {
       expect((await request(`${address}/${path}`, { headers })).status, path).toBe(404);
     }
-    const form = await openForm(`${address}/versions/1`, "Bring back this version", { headers: admin.headers });
+    const form = await openForm(`${address}/versions/1`, "Restore this version", { headers: admin.headers });
     const response = await sendForm(form, {}, headers);
 
     expect(response.status).toBe(404);
@@ -116,7 +116,7 @@ test.each(["visitor", "member", "contributor", "admin with only a password"] as 
   },
 );
 
-test("bringing back a version never publishes a draft, and never leaves a published recipe without a method", async () => {
+test("restoring a version never publishes a draft, and never leaves a published recipe without a method", async () => {
   const { typed, address } = await newRecipe();
   await editRecipe(address, "Hide from visitors and save as a draft", { ...typed, steps: "" }, { headers: admin.headers });
 
@@ -147,21 +147,21 @@ test("a version from someone who is no longer on the site comes back under the p
   expect(recipe).toContain(other.name);
 });
 
-test("a version that differs only in its deleted person or its status has nothing to bring back", async () => {
+test("a version that differs only in its deleted person or its status has nothing to restore", async () => {
   const { typed, address, person } = await newRecipe();
   const other = await createPerson({ name: unique("Khalto") });
   await edit(address, { ...typed, person: String(other.id) });
   await db.query("DELETE FROM people WHERE id = $1", [person.id]);
 
   const page = await readPage(`${address}/versions/1`, admin.headers);
-  expect(page).not.toContain("Bring back this version");
-  expect(page).toContain("nothing to bring back");
+  expect(page).not.toContain("Restore this version");
+  expect(page).toContain("nothing to restore");
 });
 
 test("the admin is warned when the recipe changed after they opened the version", async () => {
   const { typed, address } = await newRecipe();
   await edit(address, { ...typed, title: unique("Second") });
-  const form = await openForm(`${address}/versions/1`, "Bring back this version", { headers: admin.headers });
+  const form = await openForm(`${address}/versions/1`, "Restore this version", { headers: admin.headers });
   const third = unique("Third");
   await edit(address, { ...typed, title: third });
 
@@ -170,7 +170,7 @@ test("the admin is warned when the recipe changed after they opened the version"
   expect(words(alertIn(html) ?? "")).toContain(`${author.account.display_name} changed this recipe on`);
   expect(await readPage(address)).toContain(third);
   // The page now compares with the newest version, and the button works again.
-  const again = await openForm(`${address}/versions/1`, "Bring back this version", { headers: admin.headers, html });
+  const again = await openForm(`${address}/versions/1`, "Restore this version", { headers: admin.headers, html });
   expect(savedAddress(await sendForm(again))).toBe(address);
 });
 

@@ -1,22 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createAccount, testPassword } from "../support/accounts.ts";
-import { expectAccessible, expectNoSidewaysScroll, watchForProblems } from "../support/browser.ts";
+import { becomeAdmin, expectAccessible, expectNoSidewaysScroll, watchForProblems } from "../support/browser.ts";
 import { db, unique } from "../support/data.ts";
-import { baseUrl } from "../support/http.ts";
-import { adminWithSecondStep } from "../support/second-step.ts";
 
 async function look(page: Page, name: string) {
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
   await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
-}
-
-/** Opens the site as an admin who has given the second step, which has browser tests of its own. */
-async function becomeAdmin(page: Page) {
-  const { account, headers } = await adminWithSecondStep();
-  const [name = "", value = ""] = headers.Cookie.split("=");
-  await page.context().addCookies([{ name, value, domain: new URL(baseUrl).hostname, path: "/", secure: true, httpOnly: true }]);
-  return account;
 }
 
 test("the admin invites someone, whose link survives being opened first", async ({ page, browser }) => {

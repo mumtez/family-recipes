@@ -72,8 +72,13 @@ export function canEditRecipe(viewer: Viewer | undefined, recipe: { enteredBy: n
   return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
 }
 
-/** Reading the earlier versions of a recipe and bringing one back. Whoever edits only writes new ones. */
-export function canBringBackVersions(viewer: Viewer | undefined): boolean {
+/** Deleting a recipe, draft or published: whoever may edit it. */
+export function canDeleteRecipe(viewer: Viewer | undefined, recipe: { enteredBy: number | null }): viewer is Viewer {
+  return canEditRecipe(viewer, recipe);
+}
+
+/** Reading the earlier versions of a recipe and restoring one. Whoever edits only writes new ones. */
+export function canRestoreVersions(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);
 }
 
@@ -93,5 +98,10 @@ export function canDeleteComment(viewer: Viewer | undefined, authorId: number): 
 
 /** Inviting people, and changing, disabling or resetting accounts. */
 export function canManageAccounts(viewer: Viewer | undefined): boolean {
+  return canAdminister(viewer);
+}
+
+/** Seeing what was deleted, and bringing it back. */
+export function canOpenTrash(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);
 }

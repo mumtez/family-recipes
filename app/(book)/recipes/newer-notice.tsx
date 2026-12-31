@@ -23,7 +23,7 @@ export function NewerNotice({ newer, recipeId, isOtherStatus }: Props) {
       </p>
       <p>
         Everything you typed is still below. To use yours in its place, go to the buttons at the end of the page. The
-        admin can still bring the other one back.
+        admin can still restore the other one.
       </p>
     </div>
   );

@@ -1,0 +1,24 @@
+.recipe {
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.recipe form,
+.recipe form button {
+  margin-top: 0.5rem;
+}
+
+.answer {
+  overflow-wrap: anywhere;
+}
+
+.answer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.answer:focus {
+  outline: none;
+}

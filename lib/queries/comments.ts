@@ -34,9 +34,13 @@ export async function addComment(recipeId: number, statuses: RecipeStatus[], aut
   return added.length > 0;
 }
 
+/** Undefined also when the recipe is deleted, so ask this before changing a comment. */
 export async function findCommentAuthor(id: number): Promise<number | undefined> {
   const [comment] = await query<{ authorId: number }>(
-    `SELECT account_id AS "authorId" FROM comments WHERE id = $1`,
+    `SELECT account_id AS "authorId"
+       FROM comments
+       JOIN recipes ON recipes.id = comments.recipe_id
+      WHERE comments.id = $1`,
     [id],
   );
   return comment?.authorId;

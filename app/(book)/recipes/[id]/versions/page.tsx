@@ -33,8 +33,8 @@ export default async function VersionsPage({ params }: PageProps<"/recipes/[id]/
         <CurrentLink href={`/recipes/${recipe.id}`} className={styles.link}>
           <bdi>{recipe.title}</bdi>
         </CurrentLink>
-        . Every change keeps what was there before. Open a version to compare it with the recipe now, or to bring it
-        back.
+        . Every change keeps what was there before. Open a version to compare it with the recipe now, or to restore
+        it.
       </p>
       <ol className={styles.versions}>
         {versions.map((each, index) => (
