@@ -7,8 +7,20 @@ import { pageIn } from "./recipe-form.ts";
 
 type Headers = Record<string, string>;
 
-/** Sends one photo as the page's script does, and returns the status with the problem, if any. */
+/**
+ * Sends one photo as the page's script does, and returns the status with the problem, if any.
+ * The site takes only a few at a time from everyone together, so while it is busy this tries again.
+ */
 export async function upload(path: string, file: Buffer, headers: Headers = {}, name = "photo.jpg") {
+  let answer = await uploadOnce(path, file, headers, name);
+  for (let tries = 1; answer.problem === "busy" && tries < 50; tries++) {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    answer = await uploadOnce(path, file, headers, name);
+  }
+  return answer;
+}
+
+async function uploadOnce(path: string, file: Buffer, headers: Headers, name: string) {
   const body = new FormData();
   body.append("photo", new Blob([new Uint8Array(file)]), name);
   const response = await request(path, { method: "POST", headers: { Accept: "application/json", ...headers }, body });

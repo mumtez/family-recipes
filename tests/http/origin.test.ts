@@ -1,7 +1,10 @@
 import { expect, test } from "vitest";
 import { createAccount, sessionCookie, signInAs, testPassword } from "../support/accounts.ts";
+import { createRecipe } from "../support/data.ts";
 import { submitForm } from "../support/forms.ts";
 import { baseUrl, request } from "../support/http.ts";
+import { photosOn } from "../support/photos.ts";
+import { jpeg } from "../support/pictures.ts";
 
 // An empty value means the header is not sent.
 const refused: Record<string, string>[] = [
@@ -48,6 +51,21 @@ test.each([baseUrl, ""].map((Origin) => ({ Origin, "Sec-Fetch-Site": "same-origi
     expect(sessionCookie(response)).not.toBe("");
   },
 );
+
+// proxy.ts leaves these two out, so that Next does not keep every photo in memory.
+test.each(refused)("photos sent with %j are refused, by whoever may add them", async (changeHeaders) => {
+  const { account, headers } = await signInAs("contributor");
+  const recipe = await createRecipe({ entered_by: account.id, status: "draft" });
+
+  for (const path of [`/recipes/${recipe.id}/photos/upload`, `/people/${recipe.person_id}/photo/upload`]) {
+    const body = new FormData();
+    body.append("photo", new Blob([new Uint8Array(await jpeg())]), "photo.jpg");
+    const response = await request(path, { method: "POST", headers: { ...headers, ...changeHeaders }, body });
+    expect(response.status, path).toBe(403);
+    expect(response.headers.get("Content-Security-Policy"), path).toContain("default-src 'none'");
+  }
+  expect(await photosOn(`/recipes/${recipe.id}`, headers)).toEqual([]);
+});
 
 test("every other kind of change is refused from elsewhere, on any page", async () => {
   for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {

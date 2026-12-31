@@ -3,13 +3,13 @@
 // wrong input, are in the test files about each subject.
 import { randomBytes } from "node:crypto";
 import { globSync, readFileSync } from "node:fs";
-import { beforeAll, expect, test } from "vitest";
+import { afterEach, beforeAll, expect, test } from "vitest";
 import { hashOf, newToken } from "#lib/tokens.ts";
 import { createAccount, sessionCookie, signInAs, testPassword } from "../support/accounts.ts";
 import { addEarlierVersion, createPerson, createRecipe, db, insert, putInTrash, unique } from "../support/data.ts";
 import { openForm, sendForm } from "../support/forms.ts";
 import { request } from "../support/http.ts";
-import { uploadTo } from "../support/photos.ts";
+import { upload, uploadTo } from "../support/photos.ts";
 import { jpeg } from "../support/pictures.ts";
 import { adminWithSecondStep, codeFor, givePassword, startSetUp } from "../support/second-step.ts";
 
@@ -45,6 +45,16 @@ beforeAll(async () => {
   } satisfies Record<Role, Sender>);
 }, 60_000);
 
+const made = { recipes: [] as number[], people: [] as number[], accounts: [] as number[] };
+
+// There are hundreds of scenes, and the contents that other tests read would grow by all of them.
+afterEach(async () => {
+  await db.query("DELETE FROM recipes WHERE id = ANY ($1) OR person_id = ANY ($2)", [made.recipes, made.people]);
+  await db.query("DELETE FROM people WHERE id = ANY ($1)", [made.people]);
+  await db.query("DELETE FROM accounts WHERE id = ANY ($1)", [made.accounts]);
+  for (const ids of Object.values(made)) ids.length = 0;
+});
+
 /** A recipe by the author with everything on it, a comment by the member, a draft, and more. */
 async function setScene() {
   const by = senders.author.id;
@@ -56,16 +66,20 @@ async function setScene() {
   await addEarlierVersion(recipe);
   const photo = (place: object) =>
     insert("photos", { ...place, file_name: randomBytes(16).toString("hex"), width: 60, height: 80, bytes: 1 });
+  const [nobodysPerson, account] = [await createPerson(), await createAccount("member")];
+  made.recipes.push(recipe.id, draft.id, deleted.id);
+  made.people.push(person.id, draft.person_id, deleted.person_id, nobodysPerson.id);
+  made.accounts.push(account.id);
   return {
     person,
     recipe,
     draft,
     deleted,
-    nobodysPerson: await createPerson(),
+    nobodysPerson,
     photos: [await photo({ recipe_id: recipe.id, position: 1 }), await photo({ recipe_id: recipe.id, position: 2 })],
     personPhoto: await photo({ person_id: person.id }),
     comment: await insert("comments", { recipe_id: recipe.id, account_id: senders.member.id, text: "Sample comment" }),
-    account: await createAccount("member"),
+    account,
   };
 }
 type Scene = Awaited<ReturnType<typeof setScene>>;
@@ -352,11 +366,10 @@ const actions: Record<string, Action> = {
   },
 };
 
-async function sendPhoto(path: string, headers: Headers) {
-  const body = new FormData();
-  body.append("photo", new Blob([new Uint8Array(await jpeg(60, 80))]), "photo.jpg");
-  return request(path, { method: "POST", headers, body });
-}
+const sendPhoto = async (path: string, headers: Headers) => {
+  const { status } = await upload(path, await jpeg(60, 80), headers);
+  return new Response(null, { status });
+};
 
 const cases = Object.entries(actions).flatMap(([name, action]) => roles.map((role) => ({ name, role, action })));
 

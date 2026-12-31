@@ -96,6 +96,21 @@ test.each<[string, () => Promise<Buffer> | Buffer, number, string]>([
   expect((await request("/health")).status).toBe(200);
 });
 
+test("of a photo that is also a web page, only the picture is kept", async () => {
+  const { headers, recipe } = await contributorWithRecipe();
+  const page = Buffer.from("<!doctype html><script>alert(1)</script>");
+  const both = Buffer.concat([await jpeg(), page]);
+
+  expect(await uploadTo(recipe, both, headers, "photo.html")).toEqual({ status: 200, problem: undefined });
+
+  const [photo] = await photosOn(`/recipes/${recipe.id}`);
+  for (const size of [480, 960, 1920]) {
+    const { headers: sent, file } = await openPhoto(photo?.id, size);
+    expect(sent.get("Content-Type")).toBe("image/webp");
+    expect(file.includes("script")).toBe(false);
+  }
+});
+
 test("a photo with as many pixels as the best phones make is taken", async () => {
   const { headers, recipe } = await contributorWithRecipe();
   const turned = await sharp(await flat(8000, 6000).png().toBuffer()).withMetadata({ orientation: 6 }).jpeg().toBuffer();
@@ -191,8 +206,7 @@ test("someone who sends far too many photos has to wait, and others do not", asy
       statuses.add(status);
     }
   }
-  // Another test's photos can keep the site busy for a moment.
-  expect([...statuses].filter((status) => status !== 503)).toEqual([415]);
+  expect([...statuses]).toEqual([415]);
 
   await expect.poll(async () => (await uploadTo(one.recipe, words, one.headers)).problem).toBe("slowed");
   expect((await uploadTo(other.recipe, await jpeg(), other.headers)).status).toBe(200);

@@ -28,13 +28,17 @@ async function inThisOrder<Answer>(accountId: number, ...sends: (() => Promise<A
   }
 }
 
-/** How many connections wait for this one, also behind each other. */
+/**
+ * How many connections wait for this one, also behind each other. Changing any account's role or
+ * access waits for every admin, and other tests do that at the same time, so those do not count.
+ */
 async function waitingFor(id: number): Promise<number> {
   const { rows } = await db.query(
     `WITH RECURSIVE waiting (id) AS (
        SELECT $1::integer
        UNION SELECT pid FROM pg_stat_activity JOIN waiting ON waiting.id = ANY (pg_blocking_pids(pid))
-     ) SELECT count(*)::integer - 1 AS count FROM waiting`,
+     ) SELECT count(*)::integer AS count FROM waiting JOIN pg_stat_activity ON pid = id
+       WHERE id <> $1 AND query NOT LIKE '%role = ''admin''%'`,
     [id],
   );
   return rows[0].count;
