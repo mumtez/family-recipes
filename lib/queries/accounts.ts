@@ -1,4 +1,4 @@
-import { query, transaction } from "#lib/db.ts";
+import { query, transaction, type Query } from "#lib/db.ts";
 import type { Role } from "#lib/permissions.ts";
 
 type SignInAccount = { id: number; passwordHash: string; role: Role; hasSecondStep: boolean };
@@ -14,6 +14,18 @@ export async function findSignInAccount(email: string): Promise<SignInAccount | 
     [email],
   );
   return account;
+}
+
+/**
+ * Whether the account can still sign in with the password that was checked. Until the end of the
+ * transaction nobody can change that, so whatever the caller adds is there for a change to end.
+ */
+export async function holdAccount(query: Query, id: number, passwordHash: string): Promise<boolean> {
+  const held = await query("SELECT id FROM accounts WHERE id = $1 AND password_hash = $2 AND NOT disabled FOR SHARE", [
+    id,
+    passwordHash,
+  ]);
+  return held.length === 1;
 }
 
 type NewAccount = { email: string; displayName: string; passwordHash: string; role: Role };

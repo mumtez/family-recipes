@@ -1,4 +1,5 @@
-import { query } from "#lib/db.ts";
+import { query, transaction, type Query } from "#lib/db.ts";
+import { holdAccount } from "#lib/queries/accounts.ts";
 
 /** Keeps the first secret a browser asks for, so asking twice does not undo what was scanned. */
 export async function saveSetUpSecret(sessionHash: string, sealedSecret: string) {
@@ -8,12 +9,16 @@ export async function saveSetUpSecret(sessionHash: string, sealedSecret: string)
   ]);
 }
 
-export async function findSetUpSecret(sessionHash: string): Promise<string | undefined> {
-  const [row] = await query<{ secret: string | null }>(
-    "SELECT set_up_secret AS secret FROM sessions WHERE token_hash = $1",
+/** The secret a browser is setting up, and the password hash its session was started with. */
+export async function findSetUp(sessionHash: string): Promise<{ secret: string; passwordHash: string } | undefined> {
+  const [row] = await query<{ secret: string; passwordHash: string }>(
+    // A change of password ends the session, so the one stored now is the one that was given.
+    `SELECT set_up_secret AS secret, password_hash AS "passwordHash"
+       FROM sessions JOIN accounts ON accounts.id = account_id
+      WHERE token_hash = $1 AND set_up_secret IS NOT NULL`,
     [sessionHash],
   );
-  return row?.secret ?? undefined;
+  return row;
 }
 
 type SecondStep = { secret: string; lastTimeStep: number; recoveryCodesLeft: number };
@@ -27,27 +32,31 @@ export async function findSecondStep(accountId: number): Promise<SecondStep | un
   return row;
 }
 
+export async function hasSecondStep(query: Query, accountId: number): Promise<boolean> {
+  return (await query("SELECT FROM second_steps WHERE account_id = $1", [accountId])).length === 1;
+}
+
 /**
  * Switches the second step on and ends every session of the account, since each gave only a
- * password. Returns false, and changes nothing, when it is on already.
+ * password. Returns false, and changes nothing, when it is on already or the password has changed.
  */
-export async function createSecondStep(
-  accountId: number,
+export function createSecondStep(
+  { accountId, passwordHash }: { accountId: number; passwordHash: string },
   sealedSecret: string,
   timeStep: number,
   recoveryCodeHashes: string[],
 ): Promise<boolean> {
-  const added = await query(
-    `WITH added AS (
-       INSERT INTO second_steps (account_id, secret, last_time_step, recovery_code_hashes)
-       VALUES ($1, $2, $3, $4) ON CONFLICT (account_id) DO NOTHING RETURNING account_id
-     ), ended AS (
-       DELETE FROM sessions WHERE account_id IN (SELECT account_id FROM added)
-     )
-     SELECT account_id FROM added`,
-    [accountId, sealedSecret, timeStep, recoveryCodeHashes],
-  );
-  return added.length === 1;
+  return transaction(async (query) => {
+    if (!(await holdAccount(query, accountId, passwordHash))) return false;
+    const added = await query(
+      `INSERT INTO second_steps (account_id, secret, last_time_step, recovery_code_hashes)
+       VALUES ($1, $2, $3, $4) ON CONFLICT (account_id) DO NOTHING RETURNING account_id`,
+      [accountId, sealedSecret, timeStep, recoveryCodeHashes],
+    );
+    if (added.length === 0) return false;
+    await query("DELETE FROM sessions WHERE account_id = $1", [accountId]);
+    return true;
+  });
 }
 
 /** Returns false when this code, or a later one, was used already. */
@@ -79,18 +88,15 @@ export async function replaceRecoveryCodes(accountId: number, codeHashes: string
  * Switches the second step off and ends the account's sessions and half-finished sign-ins.
  * Returns false, and changes nothing, when no account with this email has one.
  */
-export async function removeSecondStep(email: string): Promise<boolean> {
-  const removed = await query(
-    `WITH removed AS (
-       DELETE FROM second_steps WHERE account_id = (SELECT id FROM accounts WHERE email = $1)
-       RETURNING account_id
-     ), ended AS (
-       DELETE FROM sessions WHERE account_id IN (SELECT account_id FROM removed)
-     ), dropped AS (
-       DELETE FROM pending_sign_ins WHERE account_id IN (SELECT account_id FROM removed)
-     )
-     SELECT account_id FROM removed`,
-    [email],
-  );
-  return removed.length === 1;
+export function removeSecondStep(email: string): Promise<boolean> {
+  return transaction(async (query) => {
+    // The account first, so that a sign-in under way is either ended here or finds the step gone.
+    const [account] = await query<{ id: number }>("SELECT id FROM accounts WHERE email = $1 FOR UPDATE", [email]);
+    if (!account) return false;
+    const removed = await query("DELETE FROM second_steps WHERE account_id = $1 RETURNING account_id", [account.id]);
+    if (removed.length === 0) return false;
+    await query("DELETE FROM sessions WHERE account_id = $1", [account.id]);
+    await query("DELETE FROM pending_sign_ins WHERE account_id = $1", [account.id]);
+    return true;
+  });
 }

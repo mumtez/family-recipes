@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
 import type { Viewer } from "#lib/permissions.ts";
-import { createSession, deleteSession, findSessionViewer } from "#lib/queries/sessions.ts";
+import { createSession, deleteSession, findSessionViewer, type Proof } from "#lib/queries/sessions.ts";
 import { hashOf, newToken } from "#lib/tokens.ts";
 
 const NAME = "__Host-session";
@@ -24,12 +24,14 @@ export async function currentSessionHash(): Promise<string | undefined> {
 /**
  * Signs this browser in. Call it only once everything an account must prove is proven, and say
  * so when that included the second step: an admin's powers stay closed otherwise.
+ * Returns false when what was proven stopped being true in the meantime, as after a password reset.
  */
-export async function startSession(accountId: number, { provedSecondStep = false } = {}) {
+export async function startSession(proof: Proof): Promise<boolean> {
   await endSession();
   const token = newToken();
-  await createSession(hashOf(token), accountId, provedSecondStep, DAYS);
+  if (!(await createSession(hashOf(token), proof, DAYS))) return false;
   (await cookies()).set(NAME, token, { ...cookieAttributes, maxAge: DAYS * 24 * 60 * 60 });
+  return true;
 }
 
 export async function endSession() {

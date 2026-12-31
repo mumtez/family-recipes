@@ -31,9 +31,10 @@ export async function createMyAccount(
   const form = choosePasswordForm(email).safeParse(Object.fromEntries(formData));
   if (!form.success) return { problem: form.error.issues[0]?.message };
 
-  const result = await acceptInvite(hashOf(token.data), await hashPassword(form.data.password));
+  const passwordHash = await hashPassword(form.data.password);
+  const result = await acceptInvite(hashOf(token.data), passwordHash);
   if (typeof result === "string") return { problem: problems[result] };
   // An invite is never for an admin, so there is no second step to prove.
-  await startSession(result.accountId);
+  await startSession({ ...result, passwordHash });
   redirect("/");
 }

@@ -29,9 +29,10 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
 
   // Whoever has a second step is not signed in until app/sign-in/code/ has checked a code.
   if (check.hasSecondStep) {
-    await startPendingSignIn(check.accountId);
+    if (!(await startPendingSignIn(check))) return { email, problem: problems.wrong };
     redirect("/sign-in/code");
   }
-  await startSession(check.accountId);
+  const { accountId, passwordHash } = check;
+  if (!(await startSession({ accountId, passwordHash }))) return { email, problem: problems.wrong };
   redirect(mustSetUpSecondStep({ role: check.role, provedSecondStep: false }) ? "/second-step" : "/");
 }

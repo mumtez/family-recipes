@@ -46,7 +46,7 @@ export async function adminWithSecondStep() {
   return { account, ...(await setUpSecondStep({ Cookie: sessionCookie(response) })) };
 }
 
-const pendingCookie = (response: Response) =>
+export const pendingCookie = (response: Response) =>
   response.headers.getSetCookie().find((line) => line.startsWith("__Host-sign-in="))?.split(";")[0] ?? "";
 
 /** Gives the password, and returns what the browser then sends along. */

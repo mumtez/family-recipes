@@ -6,15 +6,19 @@ import { hashOf, newToken } from "#lib/tokens.ts";
 const NAME = "__Host-sign-in";
 const MINUTES = 10;
 
-/** Remembers that this browser gave the right password and still owes a code. It gives no access. */
-export async function startPendingSignIn(accountId: number) {
+/**
+ * Remembers that this browser gave the right password and still owes a code. It gives no access.
+ * Returns false when that password is no longer the right one.
+ */
+export async function startPendingSignIn(proof: { accountId: number; passwordHash: string }): Promise<boolean> {
   const token = newToken();
-  await createPendingSignIn(hashOf(token), accountId, MINUTES);
+  if (!(await createPendingSignIn(hashOf(token), proof, MINUTES))) return false;
   (await cookies()).set(NAME, token, { ...cookieAttributes, maxAge: MINUTES * 60 });
+  return true;
 }
 
 /** The account this browser gave the password for, if that was a short time ago. */
-export async function pendingSignIn(): Promise<{ accountId: number } | undefined> {
+export async function pendingSignIn(): Promise<{ accountId: number; passwordHash: string } | undefined> {
   const token = (await cookies()).get(NAME)?.value;
   return token ? findPendingSignIn(hashOf(token)) : undefined;
 }

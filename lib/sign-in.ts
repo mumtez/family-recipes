@@ -21,7 +21,7 @@ export async function checkPassword(
   email: string,
   password: string,
   address: string | undefined,
-): Promise<{ accountId: number; role: Role; hasSecondStep: boolean } | "wrong" | "slowed"> {
+): Promise<{ accountId: number; passwordHash: string; role: Role; hasSecondStep: boolean } | "wrong" | "slowed"> {
   const limits = signInLimits(email, address);
   if (!(await takeAttempt(limits))) return "slowed";
 
@@ -30,5 +30,6 @@ export async function checkPassword(
   if (!account || !matches) return "wrong";
 
   await giveBackAttempt(limits);
-  return { accountId: account.id, role: account.role, hasSecondStep: account.hasSecondStep };
+  const { id: accountId, passwordHash, role, hasSecondStep } = account;
+  return { accountId, passwordHash, role, hasSecondStep };
 }

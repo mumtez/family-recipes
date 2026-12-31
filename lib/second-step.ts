@@ -3,7 +3,7 @@ import { generateSecret, generateURI, verify } from "otplib";
 import {
   createSecondStep,
   findSecondStep,
-  findSetUpSecret,
+  findSetUp,
   replaceRecoveryCodes,
   saveSetUpSecret,
   spendRecoveryCode,
@@ -43,9 +43,9 @@ export async function startSetUp(sessionHash: string, accountId: number) {
 
 /** What to type or scan into an authenticator app, once setting up has started. */
 export async function setUpDetails(sessionHash: string, accountId: number, displayName: string) {
-  const sealed = await findSetUpSecret(sessionHash);
-  if (!sealed) return undefined;
-  const secret = unseal(sealed, ownerOf(accountId));
+  const setUp = await findSetUp(sessionHash);
+  if (!setUp) return undefined;
+  const secret = unseal(setUp.secret, ownerOf(accountId));
   return { secret, address: generateURI({ issuer: "Family recipes", label: displayName, secret }) };
 }
 
@@ -58,13 +58,15 @@ export async function finishSetUp(
   sessionHash: string,
   accountId: number,
   code: string,
-): Promise<{ recoveryCodes: string[] } | "wrong" | "already on"> {
-  const sealed = await findSetUpSecret(sessionHash);
-  if (!sealed) return "wrong";
-  const timeStep = await timeStepOf(unseal(sealed, ownerOf(accountId)), code);
+): Promise<{ recoveryCodes: string[]; passwordHash: string } | "wrong" | "already on"> {
+  const setUp = await findSetUp(sessionHash);
+  if (!setUp) return "wrong";
+  const { secret, passwordHash } = setUp;
+  const timeStep = await timeStepOf(unseal(secret, ownerOf(accountId)), code);
   if (timeStep === undefined) return "wrong";
   const { codes, hashes } = newRecoveryCodes();
-  return (await createSecondStep(accountId, sealed, timeStep, hashes)) ? { recoveryCodes: codes } : "already on";
+  const isOn = await createSecondStep({ accountId, passwordHash }, secret, timeStep, hashes);
+  return isOn ? { recoveryCodes: codes, passwordHash } : "already on";
 }
 
 /**

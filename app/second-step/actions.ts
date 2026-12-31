@@ -44,6 +44,7 @@ export async function giveCode(_previous: SecondStepState, formData: FormData): 
 
   const result = await finishSetUp(sessionHash, viewer.id, code);
   if (typeof result === "string") return { problem: problems[result] };
-  await startSession(viewer.id, { provedSecondStep: true });
+  const { passwordHash } = result;
+  if (!(await startSession({ accountId: viewer.id, passwordHash, provedSecondStep: true }))) redirect("/sign-in");
   return { problem: "", recoveryCodes: result.recoveryCodes };
 }

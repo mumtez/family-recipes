@@ -38,6 +38,6 @@ export async function finishSignIn(_previous: CodeState, formData: FormData): Pr
   if (check === "wrong") return { problem: problems.wrong, usedRecoveryForm };
 
   if (!(await endPendingSignIn())) redirect("/sign-in");
-  await startSession(pending.accountId, { provedSecondStep: true });
+  if (!(await startSession({ ...pending, provedSecondStep: true }))) redirect("/sign-in");
   redirect("/");
 }
