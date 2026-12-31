@@ -65,7 +65,7 @@ Checked on running containers, for the site and the database alike:
 To scan again:
 
 ```sh
-docker compose build --pull
-docker save "$(docker compose images -q app)" -o app.tar
+docker build --target app --tag recipes-scan .
+docker save recipes-scan -o app.tar
 docker run --rm -v "$PWD/app.tar:/app.tar:ro" aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --input /app.tar --severity HIGH,CRITICAL
 ```
