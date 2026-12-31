@@ -1,0 +1,88 @@
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.comments {
+  max-width: 37rem;
+}
+
+.comment {
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.byline {
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.text {
+  white-space: pre-line;
+}
+
+/* The page's own words can break anywhere too, but here people type links. */
+.byline,
+.text {
+  overflow-wrap: anywhere;
+}
+
+.comments .form {
+  max-width: none;
+  margin-top: 1rem;
+}
+
+.form textarea {
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 0;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.comments .form button {
+  margin-top: 1rem;
+}
+
+.form [role="status"]:not(:empty) {
+  margin-top: 0.75rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+
+/* An open form takes the whole line. */
+.choices details[open] {
+  flex-basis: 100%;
+}
+
+.choices summary {
+  min-width: 2.75rem;
+  padding-block: 0.625rem;
+  color: var(--leaf);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.saved {
+  align-self: center;
+  order: 1;
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.answer:focus {
+  outline: none;
+}

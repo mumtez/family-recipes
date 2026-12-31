@@ -67,6 +67,20 @@ export function canFinishDraft(
   return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
 }
 
+/** Reading and writing comments. A visitor is not even told that there are any. */
+export function canComment(viewer: Viewer | undefined): viewer is Viewer {
+  return viewer !== undefined && !mustSetUpSecondStep(viewer);
+}
+
+/** Nobody puts words in someone else's mouth, not even the admin. */
+export function canEditComment(viewer: Viewer | undefined, authorId: number): viewer is Viewer {
+  return canComment(viewer) && viewer.id === authorId;
+}
+
+export function canDeleteComment(viewer: Viewer | undefined, authorId: number): boolean {
+  return canEditComment(viewer, authorId) || canAdminister(viewer);
+}
+
 /** Inviting people, and changing, disabling or resetting accounts. */
 export function canManageAccounts(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);
