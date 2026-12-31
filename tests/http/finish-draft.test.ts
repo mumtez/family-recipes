@@ -41,7 +41,7 @@ test("the form for a draft holds everything that was saved, and saving it again 
   const typed = {
     title: unique("Whole"),
     arabicTitle: "شوربة",
-    person: "1",
+    person: String((await createPerson()).id),
     category: "Soups",
     description: "One\n\nTwo",
     servings: "6",
@@ -73,11 +73,11 @@ test("a draft can move to someone new", async () => {
 test("the admin publishes a draft someone else entered, and one that no account entered", async () => {
   const { headers } = await adminWithSecondStep();
   const { typed, address } = await authorWithDraft();
-  const old = await createRecipe({ status: "draft", person_id: 1 });
+  const old = await createRecipe({ status: "draft" });
 
   for (const [path, fields] of [
     [address, typed],
-    [`/recipes/${old.id}`, { title: old.title, person: "1" }],
+    [`/recipes/${old.id}`, { title: old.title, person: String(old.person_id) }],
   ] as const) {
     savedAddress(await changeDraft(path, "Publish", { ...fields, ...basics }, { headers }));
     expect((await request(path)).status).toBe(200);

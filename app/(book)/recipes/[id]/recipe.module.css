@@ -1,4 +1,6 @@
 .person {
+  /* Or a long name without spaces would make the page wider than a phone. */
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   min-width: 2.75rem;

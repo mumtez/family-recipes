@@ -7,6 +7,9 @@ import { adminWithSecondStep } from "../support/second-step.ts";
 
 const basics = { ingredients: "1 cup test rice", steps: "Cook the rice." };
 
+/** The number of a person already on the site. The sample people belong to another test. */
+const someone = async () => String((await createPerson()).id);
+
 /** The text of each line of a list on a page. */
 const linesOf = (html: string, list: "ul" | "ol") =>
   [...(new RegExp(`<${list}\\b.*?</${list}>`, "s").exec(html)?.[0] ?? "").matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(
@@ -146,7 +149,7 @@ test("a person or category that does not exist is refused", async () => {
     const html = await (await addRecipe("Publish", { title: "Soup", person, ...basics }, { headers })).text();
     expect(problemsIn(html), person).toEqual({ person: "Choose who it is from." });
   }
-  const html = await (await addRecipe("Publish", { title: "Soup", person: "1", category: "Other", ...basics }, { headers })).text();
+  const html = await (await addRecipe("Publish", { title: "Soup", person: await someone(), category: "Other", ...basics }, { headers })).text();
   expect(problemsIn(html)).toEqual({ category: "Choose a category from the list." });
 });
 
@@ -213,8 +216,8 @@ test("text at the longest allowed length is saved, and one more is refused besid
 test("at most 100 ingredients and 100 steps are allowed", async () => {
   const { headers } = await signInAs("contributor");
   const lines = (count: number) => Array.from({ length: count }, (_, index) => `Line ${index}`).join("\r\n");
-  const send = (count: number) =>
-    addRecipe("Publish", { title: unique("Long"), person: "1", ingredients: lines(count), steps: lines(count) }, { headers });
+  const send = async (count: number) =>
+    addRecipe("Publish", { title: unique("Long"), person: await someone(), ingredients: lines(count), steps: lines(count) }, { headers });
 
   savedAddress(await send(100));
   expect(problemsIn(await (await send(101)).text())).toEqual({
@@ -225,10 +228,10 @@ test("at most 100 ingredients and 100 steps are allowed", async () => {
 
 test("numbers can be Arabic digits, and anything else is refused", async () => {
   const { headers } = await signInAs("contributor");
-  const send = (servings: string, minutes: string) =>
+  const send = async (servings: string, minutes: string) =>
     addRecipe(
       "Publish",
-      { title: unique("Counted"), person: "1", servings, prepMinutes: minutes, cookMinutes: minutes, ...basics },
+      { title: unique("Counted"), person: await someone(), servings, prepMinutes: minutes, cookMinutes: minutes, ...basics },
       { headers },
     );
 
@@ -271,10 +274,10 @@ test("characters that cannot be seen or stored do not count as text", async () =
   const { headers } = await signInAs("contributor");
   const title = unique("Quiet");
 
-  const html = await (await addRecipe("Publish", { title: "\u200b \u200f", person: "1", ingredients: "\u200b", steps: "\0" }, { headers })).text();
+  const html = await (await addRecipe("Publish", { title: "\u200b \u200f", person: await someone(), ingredients: "\u200b", steps: "\0" }, { headers })).text();
   expect(Object.keys(problemsIn(html))).toEqual(["title", "ingredients", "steps"]);
 
-  const address = savedAddress(await addRecipe("Publish", { title: `\0${title}\u0007`, person: "1", ...basics }, { headers }));
+  const address = savedAddress(await addRecipe("Publish", { title: `\0${title}\u0007`, person: await someone(), ...basics }, { headers }));
   expect(await readPage(address)).toContain(`>${title}</h1>`);
 });
 

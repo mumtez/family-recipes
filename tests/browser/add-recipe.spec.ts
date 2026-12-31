@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectAccessible, expectNoSidewaysScroll, signInBrowser, watchForProblems } from "../support/browser.ts";
-import { createPerson, unique } from "../support/data.ts";
+import { createPerson, createRecipe, unique } from "../support/data.ts";
 
 const field = (page: Page, label: string) => page.getByRole("main").getByLabel(label);
 const press = (page: Page, button: string) => page.getByRole("button", { name: button, exact: true }).click();
@@ -89,9 +89,10 @@ test("a contributor saves a draft with Enter, and publishes it later", async ({ 
 test("someone signed out while typing keeps what they typed, and can save it after signing in", async ({ page, context }) => {
   await signInBrowser(page, "contributor");
   const title = unique("Long evening");
+  const person = await createPerson();
   await page.goto("/recipes/new");
   await field(page, "Title").first().fill(title);
-  await field(page, "From").selectOption({ label: "Tayta" });
+  await field(page, "From").selectOption(person.name);
   await field(page, "Ingredients").fill("Salt");
   await context.clearCookies();
   await press(page, "Save as draft");
@@ -103,6 +104,25 @@ test("someone signed out while typing keeps what they typed, and can save it aft
   await signInBrowser(await context.newPage(), "contributor");
   await press(page, "Save as draft");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${title} (draft)`);
+});
+
+test("names and titles without spaces fit the screen", async ({ page }) => {
+  const long = (letter: string, count: number) => unique("").trim() + letter.repeat(count);
+  const person = await createPerson({ name: long("w", 50), arabic_name: "ع".repeat(60), relation: long("w", 90) });
+  const recipe = await createRecipe({
+    person_id: person.id,
+    title: long("w", 110),
+    arabic_title: "ع".repeat(120),
+    ingredients: [long("w", 190)],
+    steps: [long("w", 900)],
+  });
+  await signInBrowser(page, "contributor");
+
+  for (const path of [`/?person=${person.id}`, `/recipes/${recipe.id}`, `/people/${person.id}`, "/recipes/new"]) {
+    await page.goto(path);
+    await expectNoSidewaysScroll(page);
+    await shot(page, `long-${path.replace(/\W+/g, "-")}`);
+  }
 });
 
 test.describe("before scripts load", () => {
