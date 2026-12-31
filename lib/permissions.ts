@@ -42,6 +42,14 @@ export function visibleRecipeStatuses(viewer: Viewer | undefined): RecipeStatus[
   return viewer && !mustSetUpSecondStep(viewer) ? ["published", "draft"] : ["published"];
 }
 
+/**
+ * Rating recipes and keeping favorites. Everyone may see the average, but whose rating is whose,
+ * and what someone's favorites are, is shown to nobody else, the admin included.
+ */
+export function canRateAndKeepFavorites(viewer: Viewer | undefined): viewer is Viewer {
+  return viewer !== undefined && !mustSetUpSecondStep(viewer);
+}
+
 /** Inviting people, and changing, disabling or resetting accounts. */
 export function canManageAccounts(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);

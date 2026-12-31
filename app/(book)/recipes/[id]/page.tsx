@@ -9,6 +9,8 @@ import { currentViewer } from "#lib/session.ts";
 import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
 import { CurrentLink } from "../../current-link.tsx";
+import { AverageRating } from "./rating/average-rating.tsx";
+import { YourRating } from "./rating/your-rating.tsx";
 import styles from "./recipe.module.css";
 
 // Cached for one request, because the page and its title both need the recipe.
@@ -46,6 +48,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
           <bdi>{recipe.personName}</bdi>
         </CurrentLink>
       </p>
+      <AverageRating recipeId={recipe.id} />
       {recipe.description && (
         <p className={page.story} dir="auto">
           {recipe.description}
@@ -87,6 +90,8 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
           </p>
         </>
       )}
+
+      <YourRating recipeId={recipe.id} />
     </BookPage>
   );
 }

@@ -1,5 +1,5 @@
 import type { Category } from "#lib/categories.ts";
-import { query } from "#lib/db.ts";
+import { query, type Query } from "#lib/db.ts";
 import type { Filters } from "#lib/filters.ts";
 import type { RecipeStatus } from "#lib/permissions.ts";
 
@@ -31,6 +31,15 @@ export async function findRecipe(id: number, statuses: RecipeStatus[]): Promise<
     [id, statuses],
   );
   return recipe;
+}
+
+/**
+ * Whether there is such a recipe. Inside a transaction, it cannot be deleted before the end:
+ * use it before adding something that belongs to the recipe.
+ */
+export async function holdRecipe(query: Query, id: number, statuses: RecipeStatus[]): Promise<boolean> {
+  const found = await query("SELECT id FROM recipes WHERE id = $1 AND status = ANY ($2) FOR KEY SHARE", [id, statuses]);
+  return found.length > 0;
 }
 
 /** What a line in a list of recipes shows. */
