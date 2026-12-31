@@ -1,3 +1,9 @@
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
 .comments {
   max-width: 37rem;
 }
@@ -45,6 +51,10 @@
 
 .comments .form button {
   margin-top: 1rem;
+}
+
+.form [role="status"]:not(:empty) {
+  margin-top: 0.75rem;
 }
 
 .choices {
