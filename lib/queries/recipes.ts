@@ -135,7 +135,7 @@ export async function holdPerson(query: Query, id: number): Promise<boolean> {
 export const columns = `person_id, title, arabic_title, category, description, servings, prep_minutes, cook_minutes,
   ingredients, steps, notes, status`;
 
-export const valuesOf = (personId: number, recipe: RecipeText) => [
+export const valuesOf = (personId: number, recipe: Omit<RecipeText, "from">) => [
   personId,
   recipe.title,
   recipe.arabicTitle,

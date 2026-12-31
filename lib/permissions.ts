@@ -72,6 +72,11 @@ export function canEditRecipe(viewer: Viewer | undefined, recipe: { enteredBy: n
   return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
 }
 
+/** Reading the earlier versions of a recipe and bringing one back. Whoever edits only writes new ones. */
+export function canBringBackVersions(viewer: Viewer | undefined): boolean {
+  return canAdminister(viewer);
+}
+
 /** Reading and writing comments. A visitor is not even told that there are any. */
 export function canComment(viewer: Viewer | undefined): viewer is Viewer {
   return viewer !== undefined && !mustSetUpSecondStep(viewer);

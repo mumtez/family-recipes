@@ -1,0 +1,76 @@
+.versions {
+  max-width: 37rem;
+  margin-top: 1rem;
+}
+
+.version {
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.quiet {
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.part {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.part h3 {
+  font-size: 1.25rem;
+}
+
+.part h3::first-letter {
+  text-transform: uppercase;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem 2rem;
+  margin-top: 0.5rem;
+}
+
+.sides h4 {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.line {
+  min-height: 1.6em;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid transparent;
+  overflow-wrap: anywhere;
+}
+
+/* The marked lines are also bold and have a bar, for those who do not see the colour. */
+.changed {
+  border-inline-start-color: var(--leaf);
+}
+
+.changed mark {
+  background: var(--backdrop);
+  color: inherit;
+  font-weight: 600;
+}
+
+.rest {
+  margin-top: 2rem;
+}
+
+.rest summary {
+  padding-block: 0.625rem;
+  color: var(--leaf);
+  cursor: pointer;
+}
