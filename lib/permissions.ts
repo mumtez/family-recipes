@@ -55,6 +55,18 @@ export function canAddRecipes(viewer: Viewer | undefined): boolean {
   return viewer?.role === "contributor" || canAdminister(viewer);
 }
 
+/**
+ * Changing a draft's text and publishing it: whoever entered it, while they may still add
+ * recipes, and the admin. `enteredBy` is null when no account entered it.
+ */
+export function canFinishDraft(
+  viewer: Viewer | undefined,
+  recipe: { status: RecipeStatus; enteredBy: number | null },
+): boolean {
+  if (recipe.status !== "draft" || !viewer) return false;
+  return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
+}
+
 /** Inviting people, and changing, disabling or resetting accounts. */
 export function canManageAccounts(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);

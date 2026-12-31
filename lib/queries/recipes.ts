@@ -10,6 +10,7 @@ export type Recipe = {
   arabicTitle: string | null;
   personId: number;
   personName: string;
+  category: Category | null;
   description: string | null;
   servings: number | null;
   prepMinutes: number | null;
@@ -18,14 +19,16 @@ export type Recipe = {
   steps: string[];
   notes: string | null;
   status: RecipeStatus;
+  /** The account that typed it in, if any. */
+  enteredBy: number | null;
 };
 
 export async function findRecipe(id: number, statuses: RecipeStatus[]): Promise<Recipe | undefined> {
   const [recipe] = await query<Recipe>(
     `SELECT recipes.id, title, arabic_title AS "arabicTitle",
-            person_id AS "personId", people.name AS "personName", description,
+            person_id AS "personId", people.name AS "personName", category, description,
             servings, prep_minutes AS "prepMinutes", cook_minutes AS "cookMinutes",
-            ingredients, steps, notes, status
+            ingredients, steps, notes, status, entered_by AS "enteredBy"
        FROM recipes
        JOIN people ON people.id = recipes.person_id
       WHERE recipes.id = $1 AND status = ANY ($2)`,
@@ -139,5 +142,21 @@ export function addRecipe(recipe: RecipeText, enteredBy: number): Promise<number
     );
     if (!added) throw new Error("The recipe was not added");
     return added.id;
+  });
+}
+
+/** Changes a draft, and adds its person if they are new: both or neither. */
+export function changeDraft(id: number, recipe: RecipeText): Promise<"changed" | "not a draft" | "no such person"> {
+  return transaction(async (query) => {
+    // Someone else may have published it since the caller looked.
+    const drafts = await query("SELECT id FROM recipes WHERE id = $1 AND status = 'draft' FOR UPDATE", [id]);
+    if (drafts.length === 0) return "not a draft";
+    const personId = await personOf(recipe, query);
+    if (personId === undefined) return "no such person";
+    await query(
+      `UPDATE recipes SET (${columns}) = ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) WHERE id = $13`,
+      [...valuesOf(personId, recipe), id],
+    );
+    return "changed";
   });
 }
