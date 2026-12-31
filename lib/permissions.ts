@@ -42,6 +42,11 @@ export function visibleRecipeStatuses(viewer: Viewer | undefined): RecipeStatus[
   return viewer && !mustSetUpSecondStep(viewer) ? ["published", "draft"] : ["published"];
 }
 
+/** Reading and writing comments. A visitor is not even told that there are any. */
+export function canComment(viewer: Viewer | undefined): viewer is Viewer {
+  return viewer !== undefined && !mustSetUpSecondStep(viewer);
+}
+
 /** Inviting people, and changing, disabling or resetting accounts. */
 export function canManageAccounts(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);

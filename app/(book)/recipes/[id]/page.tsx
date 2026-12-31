@@ -9,6 +9,7 @@ import { currentViewer } from "#lib/session.ts";
 import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
 import { CurrentLink } from "../../current-link.tsx";
+import { Comments } from "./comments/comments.tsx";
 import styles from "./recipe.module.css";
 
 // Cached for one request, because the page and its title both need the recipe.
@@ -87,6 +88,8 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
           </p>
         </>
       )}
+
+      <Comments recipeId={recipe.id} />
     </BookPage>
   );
 }

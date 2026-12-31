@@ -1,0 +1,48 @@
+.comments {
+  max-width: 37rem;
+}
+
+.comment {
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.byline {
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.text {
+  white-space: pre-line;
+}
+
+/* The page's own words can break anywhere too, but here people type links. */
+.byline,
+.text {
+  overflow-wrap: anywhere;
+}
+
+.comments .form {
+  max-width: none;
+  margin-top: 1rem;
+}
+
+.form textarea {
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 0;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.comments .form button {
+  margin-top: 1rem;
+}
