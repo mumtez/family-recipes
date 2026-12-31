@@ -1,8 +1,8 @@
-import { unusableSettings } from "#lib/settings.ts";
-
 /** Next runs this once when the server starts, and not during the build. */
-export function register() {
+export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  // Imported here, because it needs Node.
+  const { unusableSettings } = await import("#lib/settings.ts");
   const names = unusableSettings();
   if (names.length === 0) return;
   console.error(`Cannot start. Missing or unusable settings: ${names.join(", ")}`);

@@ -34,6 +34,7 @@ export function createPerson(values: PersonValues = {}) {
 
 type RecipeValues = {
   person_id?: number;
+  entered_by?: number;
   title?: string;
   arabic_title?: string | null;
   description?: string | null;

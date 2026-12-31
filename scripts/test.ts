@@ -25,6 +25,7 @@ const appImage = `${runId}-app`;
 const toolsImage = `${runId}-tools`;
 const dbName = `${runId}-db`;
 const appName = `${runId}-app`;
+const photosVolume = `${runId}-photos`;
 const ownerPassword = randomBytes(16).toString("hex");
 const appPassword = randomBytes(16).toString("hex");
 const secretsKey = randomBytes(32).toString("hex");
@@ -58,6 +59,7 @@ function cleanUp() {
     }
   };
   remove("container", docker("ps", "-aq", "--filter", `label=${label}`), "rm", "-f", "-v");
+  remove("volume", docker("volume", "ls", "-q", "--filter", `label=${label}`), "volume", "rm");
   remove("network", docker("network", "ls", "-q", "--filter", `label=${label}`), "network", "rm");
   // The build cache stays, so building the same code again takes seconds.
   remove("image", docker("images", "-q", "--filter", `label=${label}`), "image", "rm", "-f");
@@ -91,6 +93,8 @@ async function startApp(): Promise<string> {
       docker(
         ...["run", "-d", "--name", appName, "--label", label, "--network", runId],
         ...["-p", `127.0.0.1:${port}:3000`],
+        // The same limit as in compose.yaml, so that a photo that needs more fails here first.
+        ...["-v", `${photosVolume}:/photos`, "--memory", "1500m", "--memory-swap", "1500m"],
         ...["-e", `DATABASE_URL=${appDatabaseUrl}`],
         ...["-e", `APP_ORIGIN=${baseUrl}`],
         ...["-e", `SECRETS_KEY=${secretsKey}`],
@@ -110,6 +114,7 @@ async function main(postgresImage: string) {
   await run("docker", ["build", "--target", "tools", "--label", label, "-t", toolsImage, "."]);
 
   docker("network", "create", "--label", label, runId);
+  docker("volume", "create", "--label", label, photosVolume);
   docker(
     ...["run", "-d", "--name", dbName, "--label", label, "--network", runId, "--user", "postgres"],
     ...["-p", "127.0.0.1::5432", "--tmpfs", "/var/lib/postgresql:mode=1777"],
@@ -147,6 +152,7 @@ async function main(postgresImage: string) {
     TEST_BASE_URL: baseUrl,
     TEST_DATABASE_URL: ownerUrl(docker("port", dbName, "5432").split("\n")[0] ?? ""),
     TEST_APP_IMAGE: appImage,
+    TEST_APP_CONTAINER: appName,
     TEST_TOOLS_IMAGE: toolsImage,
     TEST_NETWORK: runId,
     TEST_APP_DATABASE_URL: appDatabaseUrl,
@@ -164,7 +170,11 @@ async function main(postgresImage: string) {
     await run("npx", args, env).catch(() => (failed = true));
   }
   if (failed) {
-    if (!stopping) console.error(`\nApp log:\n${docker("logs", "--tail", "50", appName)}`);
+    if (!stopping) {
+      console.error("\nApp log:");
+      // Straight to the screen, because errors are on a stream of their own.
+      await run("docker", ["logs", "--tail", "50", appName]);
+    }
     throw new Error("Some tests failed");
   }
 }

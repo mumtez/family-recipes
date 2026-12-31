@@ -62,8 +62,14 @@ services:
       APP_ORIGIN: ${APP_ORIGIN:?run npm run setup}
       SECRETS_KEY: ${SECRETS_KEY:?run npm run setup}
       CLIENT_ADDRESS_HEADER: ${CLIENT_ADDRESS_HEADER:-}
+      PHOTO_STORAGE_MB: ${PHOTO_STORAGE_MB:-}
+    volumes:
+      - photos:/photos
+    # Unpacking two large photos at once needs most of this.
+    mem_limit: 1500m
     depends_on:
       migrate: { condition: service_completed_successfully }
 
 volumes:
   db:
+  photos:

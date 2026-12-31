@@ -24,7 +24,11 @@ FROM base AS app
 RUN apt-get update \
   && apt-get install -y --no-install-recommends libheif-examples libheif-plugin-libde265 \
   && rm -rf /var/lib/apt/lists/*
-ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
+# Photos are kept here. A new volume takes over the owner, so the site can write to it.
+RUN mkdir /photos && chown node:node /photos
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 PHOTOS_DIR=/photos
+# Keeps the photo library to its well-tested formats, and its memory from piling up.
+ENV VIPS_BLOCK_UNTRUSTED=1 MALLOC_ARENA_MAX=2
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 USER node

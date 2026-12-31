@@ -4,11 +4,16 @@ import { cache } from "react";
 import { addressId } from "#lib/address-id.ts";
 import { canSeeEveryPerson, visibleRecipeStatuses } from "#lib/permissions.ts";
 import { findPerson } from "#lib/queries/people.ts";
+import { findPersonPhoto } from "#lib/queries/photos.ts";
 import { listRecipesFrom } from "#lib/queries/recipes.ts";
 import { currentViewer } from "#lib/session.ts";
 import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
+import { CurrentLink } from "../../current-link.tsx";
+import { PhotoFigure } from "../../photos/photo-figure.tsx";
+import photoStyles from "../../photos/photos.module.css";
 import { RecipeLine } from "../../recipe-line.tsx";
+import { findChangeablePerson } from "./photo/find-changeable-person.ts";
 
 // Cached for one request, because the page and its title both need the person.
 const loadPerson = cache(async (id: string) => {
@@ -23,6 +28,8 @@ export async function generateMetadata({ params }: PageProps<"/people/[id]">): P
 
 export default async function PersonPage({ params }: PageProps<"/people/[id]">) {
   const person = await loadPerson((await params).id);
+  const photo = await findPersonPhoto(person.id);
+  const canChangePhoto = (await findChangeablePerson(await currentViewer(), person.id)) !== undefined;
   const recipes = await listRecipesFrom(person.id, visibleRecipeStatuses(await currentViewer()));
 
   return (
@@ -32,6 +39,14 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
           {person.relation}
         </p>
       )}
+      {canChangePhoto && (
+        <p>
+          <CurrentLink href={`/people/${person.id}/photo`} className={photoStyles.back}>
+            {photo ? "Change photo" : "Add a photo"}
+          </CurrentLink>
+        </p>
+      )}
+      {photo && <PhotoFigure photo={photo} name={person.name} />}
       {person.story && (
         <p className={page.story} dir="auto">
           {person.story}

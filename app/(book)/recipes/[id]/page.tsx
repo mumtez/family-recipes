@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addressId } from "#lib/address-id.ts";
-import { canFinishDraft, visibleRecipeStatuses } from "#lib/permissions.ts";
+import { canChangePhotos, canFinishDraft, visibleRecipeStatuses } from "#lib/permissions.ts";
+import { listRecipePhotos } from "#lib/queries/photos.ts";
 import { findRecipe } from "#lib/queries/recipes.ts";
 import { shownTitle } from "#lib/recipe-title.ts";
 import { currentViewer } from "#lib/session.ts";
 import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
 import { CurrentLink } from "../../current-link.tsx";
+import { PhotoFigure } from "../../photos/photo-figure.tsx";
 import { Comments } from "./comments/comments.tsx";
 import { Favorite } from "./favorite/favorite.tsx";
 import { AverageRating } from "./rating/average-rating.tsx";
@@ -40,6 +42,8 @@ function facts(servings: number | null, prepMinutes: number | null, cookMinutes:
 
 export default async function RecipePage({ params }: PageProps<"/recipes/[id]">) {
   const recipe = await loadRecipe((await params).id);
+  const [mainPhoto, ...morePhotos] = await listRecipePhotos(recipe.id);
+  const viewer = await currentViewer();
   const summary = facts(recipe.servings, recipe.prepMinutes, recipe.cookMinutes);
 
   return (
@@ -51,13 +55,21 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
         </CurrentLink>
       </p>
       <AverageRating recipeId={recipe.id} />
-      {canFinishDraft(await currentViewer(), recipe) && (
+      {canFinishDraft(viewer, recipe) && (
         <p>
           <CurrentLink href={`/recipes/${recipe.id}/edit`} className={styles.finish}>
             Finish this draft
           </CurrentLink>
         </p>
       )}
+      {canChangePhotos(viewer, recipe) && (
+        <p>
+          <CurrentLink href={`/recipes/${recipe.id}/photos`} className={styles.finish}>
+            {mainPhoto ? "Change photos" : "Add photos"}
+          </CurrentLink>
+        </p>
+      )}
+      {mainPhoto && <PhotoFigure photo={mainPhoto} name={recipe.title} />}
       {recipe.description && (
         <p className={page.story} dir="auto">
           {recipe.description}
@@ -102,6 +114,14 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
 
       <YourRating recipeId={recipe.id} />
       <Favorite recipeId={recipe.id} />
+      {morePhotos.length > 0 && (
+        <section aria-labelledby="more-photos">
+          <h2 id="more-photos">More photos</h2>
+          {morePhotos.map((photo) => (
+            <PhotoFigure key={photo.id} photo={photo} name={recipe.title} isLazy />
+          ))}
+        </section>
+      )}
       <Comments recipeId={recipe.id} />
     </BookPage>
   );

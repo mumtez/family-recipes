@@ -38,12 +38,12 @@ const LINES_MAX = 100;
 const count = (number: number) => number.toLocaleString("en");
 /** Something a reader can see, and not only spaces or characters that steer the layout. */
 const isSeen = (text: string) => /[^\p{C}\p{Z}\s]/u.test(text);
-const orNull = (text: string) => (isSeen(text) ? text : null);
+export const orNull = (text: string) => (isSeen(text) ? text : null);
 /** PostgreSQL text cannot hold a null character, and no recipe needs the other ones. */
 const withoutControls = (text: string) => text.replace(/[^\P{Cc}\t\n]/gu, "");
 const oneLine = (text: string) => withoutControls(text).replace(/\s+/g, " ").trim();
 
-const short = (longest: number) =>
+export const short = (longest: number) =>
   z.string().transform(oneLine).pipe(z.string().max(longest, `Use at most ${count(longest)} characters.`));
 
 const long = (longest: number) =>

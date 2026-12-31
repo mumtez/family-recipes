@@ -75,6 +75,20 @@ export function canFinishDraft(
   return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
 }
 
+/**
+ * Adding, ordering, captioning and removing a recipe's photos: whoever entered it, while they
+ * may still add recipes, and the admin.
+ */
+export function canChangePhotos(viewer: Viewer | undefined, recipe: { enteredBy: number | null }): boolean {
+  if (!viewer) return false;
+  return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
+}
+
+/** A person's photo: whoever entered a recipe of theirs, while they may still add recipes, and the admin. */
+export function canChangePersonPhoto(viewer: Viewer | undefined, hasEnteredTheirRecipe: boolean): boolean {
+  return canAdminister(viewer) || (canAddRecipes(viewer) && hasEnteredTheirRecipe);
+}
+
 /** Reading and writing comments. A visitor is not even told that there are any. */
 export function canComment(viewer: Viewer | undefined): viewer is Viewer {
   return viewer !== undefined && !mustSetUpSecondStep(viewer);
