@@ -59,8 +59,16 @@ const summaries = `
     FROM recipes
     JOIN people ON people.id = recipes.person_id`;
 
-/** Every word searched for must be somewhere in the title, Arabic title, person or ingredients. */
-export function listRecipes(statuses: RecipeStatus[], filters: Filters = {}): Promise<RecipeSummary[]> {
+/**
+ * Every word searched for must be somewhere in the title, Arabic title, person or ingredients.
+ * With `favoritesOf`, only that account's favorites are listed. `filters.favorites` alone does
+ * nothing here, because it does not say whose.
+ */
+export function listRecipes(
+  statuses: RecipeStatus[],
+  filters: Omit<Filters, "favorites"> = {},
+  favoritesOf?: number,
+): Promise<RecipeSummary[]> {
   // strpos compares plain text, so % and _ mean only themselves.
   return query<RecipeSummary>(
     `${summaries}
@@ -71,8 +79,11 @@ export function listRecipes(statuses: RecipeStatus[], filters: Filters = {}): Pr
           SELECT FROM regexp_split_to_table(search_form($4), '\\s+') AS word
            WHERE strpos(recipes.search_text || E'\\n' || people.search_text, word) = 0
         )
+        AND ($5::integer IS NULL OR EXISTS (
+          SELECT FROM favorites WHERE recipe_id = recipes.id AND account_id = $5
+        ))
       ORDER BY lower(title), lower(people.name), recipes.id`,
-    [statuses, filters.person, filters.category, filters.q ?? ""],
+    [statuses, filters.person, filters.category, filters.q ?? "", favoritesOf],
   );
 }
 

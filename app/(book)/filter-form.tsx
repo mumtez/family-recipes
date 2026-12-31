@@ -12,13 +12,14 @@ import { useFilters } from "./use-filters.ts";
  * Search and filters. With no action, the form reloads the open page with the filters in its
  * address, so it works before scripts load. Scripts only save the reload and the button press.
  */
-export function FilterForm({ people }: { people: PersonName[] }) {
+export function FilterForm({ people, hasFavorites }: { people: PersonName[]; hasFavorites: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const { filters, query } = useFilters();
   const search = useRef<HTMLInputElement>(null);
   const person = useRef<HTMLSelectElement>(null);
   const category = useRef<HTMLSelectElement>(null);
+  const favorites = useRef<HTMLInputElement>(null);
 
   // Going back, or showing all recipes, changes the address without the form.
   // Only then: on the first load, someone may have typed before the scripts were ready.
@@ -29,6 +30,7 @@ export function FilterForm({ people }: { people: PersonName[] }) {
     if (search.current) search.current.value = filters.q ?? "";
     if (person.current) person.current.value = String(filters.person ?? "");
     if (category.current) category.current.value = filters.category ?? "";
+    if (favorites.current) favorites.current.checked = filters.favorites === "yes";
   }, [query, filters]);
 
   function apply(event: FormEvent<HTMLFormElement>) {
@@ -88,6 +90,19 @@ export function FilterForm({ people }: { people: PersonName[] }) {
           ))}
         </select>
       </div>
+      {hasFavorites && (
+        <label className={styles.favorites}>
+          <input
+            ref={favorites}
+            name="favorites"
+            type="checkbox"
+            value="yes"
+            defaultChecked={filters.favorites === "yes"}
+            onChange={(event) => event.currentTarget.form?.requestSubmit()}
+          />
+          Only my favorites
+        </label>
+      )}
     </form>
   );
 }

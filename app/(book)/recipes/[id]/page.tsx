@@ -9,6 +9,7 @@ import { currentViewer } from "#lib/session.ts";
 import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
 import { CurrentLink } from "../../current-link.tsx";
+import { Favorite } from "./favorite/favorite.tsx";
 import { AverageRating } from "./rating/average-rating.tsx";
 import { YourRating } from "./rating/your-rating.tsx";
 import styles from "./recipe.module.css";
@@ -92,6 +93,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
       )}
 
       <YourRating recipeId={recipe.id} />
+      <Favorite recipeId={recipe.id} />
     </BookPage>
   );
 }

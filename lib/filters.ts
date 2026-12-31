@@ -1,11 +1,13 @@
 import { addressId } from "#lib/address-id.ts";
 import { categories, type Category } from "#lib/categories.ts";
 
-/** What narrows the contents. It lives in the address, as /?q=lentil&person=2&category=Soups. */
+/** What narrows the contents. It lives in the address, as /?q=lentil&person=2&category=Soups&favorites=yes. */
 export type Filters = {
   q?: string | undefined;
   person?: number | undefined;
   category?: Category | undefined;
+  /** Only the favorites of whoever is signed in. It means nothing for a visitor. */
+  favorites?: "yes" | undefined;
 };
 
 /** Longer than anything worth searching for, and short enough to be cheap. */
@@ -19,6 +21,7 @@ export function readFilters(values: URLSearchParams): Filters {
     q: q || undefined,
     person: addressId(values.get("person") ?? ""),
     category: categories.find((category) => category === values.get("category")),
+    favorites: values.get("favorites") === "yes" ? "yes" : undefined,
   };
 }
 

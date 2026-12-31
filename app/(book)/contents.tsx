@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { canRateAndKeepFavorites } from "#lib/permissions.ts";
 import { listPeople } from "#lib/queries/people.ts";
+import { currentViewer } from "#lib/session.ts";
 import { ContentsPane } from "./contents-pane.tsx";
 import styles from "./contents.module.css";
 import { CurrentLink } from "./current-link.tsx";
@@ -8,11 +10,12 @@ import { FilterForm } from "./filter-form.tsx";
 /** The catalog, set like a book's table of contents. The list itself is the @contents slot. */
 export async function Contents({ children }: { children: ReactNode }) {
   const people = await listPeople();
+  const hasFavorites = canRateAndKeepFavorites(await currentViewer());
 
   return (
     <ContentsPane>
       {/* Tools for finding a recipe, and links that are not recipes, sit here above the list. */}
-      <FilterForm people={people} />
+      <FilterForm people={people} hasFavorites={hasFavorites} />
       {people.length > 0 && (
         <ul className={styles.people} aria-label="People">
           {people.map((person) => (

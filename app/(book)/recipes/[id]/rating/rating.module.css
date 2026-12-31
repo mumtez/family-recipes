@@ -37,7 +37,8 @@
 .stars {
   display: flex;
   min-width: 0;
-  margin: 0;
+  /* Lines the first star up with the text above it. */
+  margin: 0 -0.5rem;
   padding: 0;
   border: 0;
 }

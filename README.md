@@ -2,7 +2,7 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** in progress. Anyone can browse and search the recipes by category and by person, and the admin can sign in with a second step and invite family members.
+**Status:** in progress. Anyone can browse and search the recipes by category and by person, and the admin can sign in with a second step and invite family members. Signed-in family members can rate recipes and keep private favorites.
 
 ## Run it on your computer
 
