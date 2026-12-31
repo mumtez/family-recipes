@@ -62,18 +62,19 @@ test("a wrong password and an unknown email get the same answer", async () => {
 
 test("an unknown email takes as long to refuse as a wrong password", async () => {
   const account = await createAccount();
-  const fastest = async (email: string) => {
-    const times: number[] = [];
-    for (let attempt = 0; attempt < 4; attempt++) {
+  const unknown: number[] = [];
+  const known: number[] = [];
+  // In turn, so that whatever else the computer is doing slows both alike.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    for (const [email, times] of [[`nobody-${account.email}`, unknown], [account.email, known]] as const) {
       const start = performance.now();
-      await signIn(email, "not the right passphrase");
+      expect((await signIn(email, "not the right passphrase")).status).toBe(200);
       times.push(performance.now() - start);
     }
-    return Math.min(...times);
-  };
+  }
 
   // Hashing takes most of the time, so skipping it would be far below this.
-  expect(await fastest(`nobody-${account.email}`)).toBeGreaterThan((await fastest(account.email)) * 0.6);
+  expect(Math.min(...unknown)).toBeGreaterThan(Math.min(...known) * 0.6);
 });
 
 test("the email stays in the form after a mistake, and the password does not", async () => {
