@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useFilters } from "./use-filters.ts";
 
-type Props = { href: string; className: string | undefined; newTab?: boolean; children: ReactNode };
+type Props = { href: string; className?: string | undefined; newTab?: boolean; children: ReactNode };
 
 /** A link within the book. It keeps the filters, and is marked when its page is the one open. */
 export function CurrentLink({ href, className, newTab = false, children }: Props) {
