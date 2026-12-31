@@ -62,3 +62,14 @@ export async function restoreRecipe(id: number): Promise<{ id: number; title: st
   );
   return restored;
 }
+
+/**
+ * Removes the recipes whose time in the trash is over, with all that belongs to them, and
+ * returns their ids. When two of these run at once, each recipe is in the answer of only one.
+ */
+export async function removeExpiredRecipes(): Promise<number[]> {
+  const removed = await withTrash((query) =>
+    query<{ id: number }>(`DELETE FROM recipes WHERE deleted_at IS NOT NULL AND NOT (${isKept}) RETURNING id`),
+  );
+  return removed.map(({ id }) => id);
+}
