@@ -1,47 +1,13 @@
-import { spawn } from "node:child_process";
 import { expect, test } from "vitest";
 import { createAccount, sessionCookie } from "../support/accounts.ts";
 import { db, unique } from "../support/data.ts";
 import { submitForm } from "../support/forms.ts";
 import { request } from "../support/http.ts";
+import { runTool, type Step } from "../support/tools.ts";
 
 const newEmail = () => `${unique("admin").replace(" ", "-")}@example.com`;
 
-/**
- * Runs the command in the tools image, in a real terminal made by `script`.
- * Each entry is something to wait for and, for a question, what to type then.
- */
-function createAdmin(steps: [text: string, answer?: string][], args = "") {
-  const child = spawn("docker", [
-    ...["run", "--rm", "-i", "--label", process.env.TEST_LABEL ?? "", "--network", process.env.TEST_NETWORK ?? ""],
-    ...["-e", `DATABASE_URL=${process.env.TEST_APP_DATABASE_URL}`],
-    process.env.TEST_TOOLS_IMAGE ?? "",
-    ...["script", "-qec", `node db/create-admin.ts ${args}`, "/dev/null"],
-  ]);
-  const waiting = [...steps];
-  let screen = "";
-  let seen = 0;
-  const onOutput = (data: Buffer) => {
-    screen += data.toString();
-    for (let next = waiting[0]; next; next = waiting[0]) {
-      const [text, answer] = next;
-      const found = screen.indexOf(text, seen);
-      if (found === -1) return;
-      seen = found + text.length;
-      waiting.shift();
-      if (answer !== undefined) child.stdin.write(`${answer}\r`);
-    }
-  };
-  child.stdout.on("data", onOutput);
-  child.stderr.on("data", onOutput);
-  const timer = setTimeout(() => child.kill(), 20_000);
-  return new Promise<{ exitCode: number | null; screen: string }>((resolve) => {
-    child.on("close", (exitCode) => {
-      clearTimeout(timer);
-      resolve({ exitCode, screen });
-    });
-  });
-}
+const createAdmin = (steps: Step[], args = "") => runTool(`node db/create-admin.ts ${args}`, steps);
 
 test("the command makes an admin who can sign in, and never shows the password", async () => {
   const email = newEmail();

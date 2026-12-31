@@ -32,6 +32,16 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  # Only when asked for: docker compose run --rm switch-off-second-step
+  switch-off-second-step:
+    profiles: [commands]
+    build: { context: ., target: tools }
+    command: ["node", "db/switch-off-second-step.ts"]
+    environment:
+      DATABASE_URL: postgres://recipes_app:${RECIPES_APP_PASSWORD}@db:5432/recipes
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
   app:
     build: { context: ., target: app }
     ports:
