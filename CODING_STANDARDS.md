@@ -14,6 +14,9 @@ Names follow `GLOSSARY.md`. Add files of your own rather than growing shared one
 | The shared origin check, which `proxy.ts` runs on every change | `lib/origin.ts` |
 | Who is signed in (`currentViewer()`), and starting and ending sessions | `lib/session.ts` |
 | Checking an email and password | `lib/sign-in.ts` |
+| A right password that still owes a code, which gives no access | `lib/pending-sign-in.ts` |
+| Authenticator codes and recovery codes | `lib/second-step.ts` |
+| Encrypting the few secrets that must be readable again | `lib/secrets.ts` |
 | Rate limits, stored in the database, and the visitor's address for them | `lib/rate-limit.ts`, `lib/client-address.ts` |
 | Required settings, checked at startup | `lib/settings.ts` |
 | Schema changes: `NN0_short_name.sql`, `NN` being the ticket. Never edit one that is merged | `db/migrations/` |
@@ -45,6 +48,8 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 - Set up rows with `tests/support/data.ts`. All tests share one database, so each makes its own rows with `unique()` names and never empties a table.
 - Send forms with `submitForm(page, button, fields)` from `tests/support/forms.ts`. It works for actions and handlers.
 - Act as a role with `signInAs(role)` from `tests/support/accounts.ts`, and send the `headers` it returns. In browser tests use `signInBrowser(page, role)`.
+- `signInAs("admin")` gives only a password, so that admin has no powers yet. `adminWithSecondStep()` from `tests/support/second-step.ts` has them.
+- Run a server command with `runTool()` from `tests/support/tools.ts`.
 - To act as another address, send `X-Real-IP`, which the test site trusts.
 - For expiry, change stored times through `db`. The site has no fake clock.
 - Each role, visitors included, gets a test for each action, sent straight to the server.

@@ -2,14 +2,14 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** in progress. Anyone can browse and search the recipes by category and by person, and the admin can sign in.
+**Status:** in progress. Anyone can browse and search the recipes by category and by person, and the admin can sign in with a second step.
 
 ## Run it on your computer
 
 You need Docker and Node 26.
 
 ```sh
-npm run setup              # once: creates .env with random local passwords
+npm run setup              # creates .env with random local secrets, or adds new ones to an older .env
 docker compose up --build  # starts the database and the site
 ```
 
@@ -28,6 +28,24 @@ docker compose run --rm create-admin
 Sign in with Chrome, Edge or Firefox: Safari does not keep secure cookies from a local address without HTTPS.
 
 If port 3000 is taken, change both `APP_PORT` and `APP_ORIGIN` in `.env`. `docker compose down` stops the site and keeps its data; adding `-v` deletes the data.
+
+## The admin's second step
+
+The admin signs in with a password and a 6-digit code from an authenticator app. Until that is set up, an admin account can do nothing that only an admin may do.
+
+**Set it up.** Sign in, choose **Start**, scan the code with an authenticator app, and type the 6 digits the app shows. Do this right after making the account: until then, the password alone is enough to set it up. **Second step**, at the top of every page, opens it again.
+
+**Recovery codes.** You then get ten recovery codes, shown only once. Keep them away from your phone. Each one signs you in once in place of a code from the app: choose **I do not have my phone** after giving your password. The **Second step** page says how many are left and makes ten new ones, which cancels the old ones. That needs a code from the app.
+
+**If the phone and the recovery codes are both lost**, run this on the server and give the admin's email:
+
+```sh
+docker compose run --rm switch-off-second-step
+```
+
+It switches the second step off and signs that account out everywhere. Sign in with the password at once and set it up again. Use it too when you have recovery codes but a new phone, because an account has one app at a time.
+
+**`SECRETS_KEY`** in `.env` encrypts what the app and the site share. Keep a copy somewhere safe, apart from the database's backups. If it is lost or changed, codes from the app stop working and only recovery codes still sign you in. To mend it, delete the `SECRETS_KEY` line from `.env`, run `npm run setup` for a new key, restart the site with `docker compose up --build`, then run the command above and set the second step up again. Nothing else on the site depends on this key.
 
 ## Tests
 
