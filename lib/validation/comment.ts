@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addressId } from "#lib/address-id.ts";
+import { rowId } from "#lib/validation/fields.ts";
 
 const LONGEST = 1000;
 // Room for 1,000 of the longest emoji, but not for one letter with endless marks on it.
@@ -21,9 +21,7 @@ const text = z
   .refine((typed) => /[^\p{Z}\p{Cc}\p{Cf}]/u.test(typed), "Write something first.")
   .refine(isShortEnough, "Use at most 1,000 characters.");
 
-const id = z.string().transform(addressId).pipe(z.number());
-
 // Apart from the text, because a wrong number is "not found" and a wrong text can be mended.
 export const commentText = z.object({ text });
-export const recipeChoice = z.object({ recipeId: id });
-export const commentChoice = z.object({ commentId: id });
+export const recipeChoice = z.object({ recipeId: rowId });
+export const commentChoice = z.object({ commentId: rowId });

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { addressId } from "#lib/address-id.ts";
 import { markChangedLines, type Line } from "#lib/changed-lines.ts";
-import { afterRestoring, findEarlierVersion, recipeParts } from "#lib/queries/recipe-versions.ts";
+import { afterRestoring, findEarlierVersion, recipeParts, type RecipePart } from "#lib/queries/recipe-versions.ts";
 import { BookPage } from "../../../../book-page.tsx";
 import page from "../../../../book-page.module.css";
 import { CurrentLink } from "../../../../current-link.tsx";
@@ -18,10 +18,11 @@ export async function generateMetadata({ params }: PageProps<"/recipes/[id]/vers
   return { title: `Version ${addressId(version) ?? notFound()} of “${recipe.title}”` };
 }
 
-function Lines({ lines }: { lines: Line[] }) {
+function Lines({ part, lines }: { part: RecipePart; lines: Line[] }) {
   if (lines.length === 0) return <p className={styles.line}>Nothing</p>;
+  const language = part === "arabicTitle" ? { lang: "ar", dir: "rtl" } : { dir: "auto" };
   return lines.map(({ text, isChanged }, index) => (
-    <p key={index} dir="auto" className={isChanged ? `${styles.line} ${styles.changed}` : styles.line}>
+    <p key={index} {...language} className={isChanged ? `${styles.line} ${styles.changed}` : styles.line}>
       {isChanged ? <mark>{text}</mark> : text}
     </p>
   ));
@@ -78,11 +79,11 @@ export default async function VersionPage({ params }: PageProps<"/recipes/[id]/v
               <div className={styles.sides}>
                 <div>
                   <h4>In this version</h4>
-                  <Lines lines={before} />
+                  <Lines part={part} lines={before} />
                 </div>
                 <div>
                   <h4>In the recipe now</h4>
-                  <Lines lines={after} />
+                  <Lines part={part} lines={after} />
                 </div>
               </div>
             </section>
@@ -97,7 +98,7 @@ export default async function VersionPage({ params }: PageProps<"/recipes/[id]/v
           .map(({ part, before }) => (
             <section key={part} className={styles.part}>
               <h3>{partNames[part]}</h3>
-              <Lines lines={before} />
+              <Lines part={part} lines={before} />
             </section>
           ))}
       </details>

@@ -1,11 +1,11 @@
 "use server";
 
 import { notFound } from "next/navigation";
-import { addressId } from "#lib/address-id.ts";
 import { canEditRecipe, visibleRecipeStatuses } from "#lib/permissions.ts";
 import { changeRecipe } from "#lib/queries/recipe-versions.ts";
 import { findRecipe, type RecipeText } from "#lib/queries/recipes.ts";
 import { currentViewer } from "#lib/session.ts";
+import { recipeVersion } from "#lib/validation/recipe.ts";
 import { readTyped, saveRecipe, signedOut, type RecipeFormState } from "../../save-recipe.ts";
 import { asNewer } from "../newer.ts";
 
@@ -14,10 +14,9 @@ export async function editRecipe(previous: RecipeFormState, formData: FormData):
   const typed = readTyped(formData);
   if (!viewer) return { ...previous, typed, problems: {}, message: signedOut };
 
-  const id = addressId(String(formData.get("recipeId"))) ?? notFound();
+  const { recipeId: id, version } = recipeVersion.safeParse(Object.fromEntries(formData)).data ?? notFound();
   const recipe = await findRecipe(id, visibleRecipeStatuses(viewer));
   if (!recipe || !canEditRecipe(viewer, recipe)) notFound();
-  const version = addressId(String(formData.get("version"))) ?? notFound();
 
   const save = async (text: RecipeText) => {
     const result = await changeRecipe(id, version, text, viewer.id);

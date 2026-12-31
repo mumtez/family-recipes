@@ -77,9 +77,11 @@ test("saving a draft keeps the version before it too, and saving without a chang
 
 test("restoring a version makes a new one, so nothing is lost", async () => {
   const { typed, address } = await newRecipe();
-  await edit(address, { ...typed, title: "Spoiled <b>soup</b>", ingredients: "Water\nSalt" });
+  await edit(address, { ...typed, arabicTitle: "شوربة عدس", title: "Spoiled <b>soup</b>", ingredients: "Water\nSalt" });
 
-  const page = words(await readPage(`${address}/versions/1`, admin.headers));
+  const html = await readPage(`${address}/versions/1`, admin.headers);
+  expect(html).toMatch(/<p lang="ar" dir="rtl"[^>]*>(<mark>)?شوربة عدس</);
+  const page = words(html);
   expect(page).toContain("1 cup lentils");
   expect(page).toContain("Water");
   expect(page).toContain("Spoiled <b>soup</b>");

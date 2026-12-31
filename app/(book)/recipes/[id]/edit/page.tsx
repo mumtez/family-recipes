@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addressId } from "#lib/address-id.ts";
-import { canEditRecipe, visibleRecipeStatuses } from "#lib/permissions.ts";
+import { canEditRecipe, canSeeEveryPerson, visibleRecipeStatuses } from "#lib/permissions.ts";
 import { listPeople } from "#lib/queries/people.ts";
 import { findRecipe, type Recipe } from "#lib/queries/recipes.ts";
 import { currentViewer } from "#lib/session.ts";
@@ -51,7 +51,7 @@ export default async function EditRecipePage({ params }: PageProps<"/recipes/[id
     <BookPage title={recipe.status === "draft" ? "Finish this draft" : "Edit this recipe"} arabicTitle={null}>
       <RecipeForm
         action={editRecipe}
-        people={await listPeople({ everyone: true })}
+        people={await listPeople({ everyone: canSeeEveryPerson(await currentViewer()) })}
         typed={asTyped(recipe)}
         recipeId={recipe.id}
         version={recipe.version}

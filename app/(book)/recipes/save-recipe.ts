@@ -5,6 +5,7 @@ import type { RecipeText } from "#lib/queries/recipes.ts";
 import {
   checkRecipe,
   recipeFields,
+  statusChoice,
   unknownPerson,
   type RecipeProblems,
   type TypedRecipe,
@@ -50,8 +51,8 @@ export async function saveRecipe(
   save: (recipe: RecipeText) => Promise<number | "no such person" | Newer>,
   unsaid: RecipeStatus = "draft",
 ): Promise<RecipeFormState> {
-  const asked = formData.get("status");
-  const checked = checkRecipe(typed, asked === "published" || asked === "draft" ? asked : unsaid);
+  const asked = statusChoice.safeParse(Object.fromEntries(formData)).data?.status;
+  const checked = checkRecipe(typed, asked ?? unsaid);
   if ("problems" in checked) return { typed, problems: checked.problems };
 
   const saved = await save(checked.recipe);

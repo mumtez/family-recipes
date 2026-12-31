@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { canAddRecipes } from "#lib/permissions.ts";
+import { canAddRecipes, canSeeEveryPerson } from "#lib/permissions.ts";
 import { listPeople } from "#lib/queries/people.ts";
 import { currentViewer } from "#lib/session.ts";
 import { recipeFields, someoneNew, type TypedRecipe } from "#lib/validation/recipe.ts";
@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function NewRecipePage() {
   await requireContributor();
-  const people = await listPeople({ everyone: true });
+  const people = await listPeople({ everyone: canSeeEveryPerson(await currentViewer()) });
   const empty = Object.fromEntries(recipeFields.map((name) => [name, ""])) as TypedRecipe;
 
   return (

@@ -53,7 +53,10 @@ const refusal = "This is the only admin. Make someone else an admin first.";
 test("the last admin cannot be demoted or disabled", async () => {
   const [admin] = (await onlyAdmins(1)) as [Admin];
 
-  expect(alertIn(await (await demote(admin, admin)).text())).toBe(refusal);
+  const html = await (await demote(admin, admin)).text();
+  expect(alertIn(html)).toBe(refusal);
+  // What they chose stays chosen.
+  expect(html).toMatch(/<option value="member" selected="">/);
   expect(alertIn(await (await disable(admin, admin)).text())).toBe(refusal);
 });
 

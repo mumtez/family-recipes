@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { canOpenTrash } from "#lib/permissions.ts";
 import { restoreRecipe } from "#lib/queries/trash.ts";
 import { trashForm } from "#lib/validation/trash.ts";
 import { requireAdmin } from "../gate.ts";
@@ -8,7 +9,7 @@ import { requireAdmin } from "../gate.ts";
 export type RestoreState = { problem?: string; restored?: { id: number; title: string } };
 
 export async function restore(_previous: RestoreState, formData: FormData): Promise<RestoreState> {
-  await requireAdmin();
+  await requireAdmin(canOpenTrash);
   const form = trashForm.safeParse(Object.fromEntries(formData));
   const restored = form.success ? await restoreRecipe(form.data.recipeId) : undefined;
   revalidatePath("/", "layout");

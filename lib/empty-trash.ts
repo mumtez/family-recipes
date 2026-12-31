@@ -3,7 +3,7 @@ import { removeLoosePhotoFiles } from "#lib/remove-photo-files.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Removes recipes for good after their 30 days in the trash. What is kept outside the database goes here too. */
+/** Removes recipes for good after their days in the trash. What is kept outside the database goes here too. */
 async function emptyTrash() {
   const ids = await removeExpiredRecipes();
   if (ids.length > 0) console.log(`Removed from the trash for good: ${ids.length}`);

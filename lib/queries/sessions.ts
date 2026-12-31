@@ -1,10 +1,10 @@
 import { query, transaction } from "#lib/db.ts";
 import type { Viewer } from "#lib/permissions.ts";
-import { holdAccount } from "#lib/queries/accounts.ts";
+import { holdAccount, type ProvenPassword } from "#lib/queries/accounts.ts";
 import { hasSecondStep } from "#lib/queries/second-steps.ts";
 
-/** What someone proved to sign in. `passwordHash` is the stored one that their password matched. */
-export type Proof = { accountId: number; passwordHash: string; provedSecondStep?: boolean };
+/** What someone proved to sign in. */
+export type Proof = ProvenPassword & { provedSecondStep?: boolean };
 
 /** Returns false, and starts nothing, when the account was disabled or its password changed a moment ago. */
 export async function createSession(

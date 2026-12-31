@@ -22,7 +22,8 @@
 }
 
 .arabic {
-  margin-left: auto;
+  /* It is written from right to left, so its end is on the left. */
+  margin-inline-end: auto;
 }
 
 .detail {

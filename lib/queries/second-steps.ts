@@ -1,5 +1,5 @@
 import { query, transaction, type Query } from "#lib/db.ts";
-import { holdAccount } from "#lib/queries/accounts.ts";
+import { endSignIns, holdAccount, type ProvenPassword } from "#lib/queries/accounts.ts";
 
 /** Keeps the first secret a browser asks for, so asking twice does not undo what was scanned. */
 export async function saveSetUpSecret(sessionHash: string, sealedSecret: string) {
@@ -41,7 +41,7 @@ export async function hasSecondStep(query: Query, accountId: number): Promise<bo
  * password. Returns false, and changes nothing, when it is on already or the password has changed.
  */
 export function createSecondStep(
-  { accountId, passwordHash }: { accountId: number; passwordHash: string },
+  { accountId, passwordHash }: ProvenPassword,
   sealedSecret: string,
   timeStep: number,
   recoveryCodeHashes: string[],
@@ -95,8 +95,7 @@ export function removeSecondStep(email: string): Promise<boolean> {
     if (!account) return false;
     const removed = await query("DELETE FROM second_steps WHERE account_id = $1 RETURNING account_id", [account.id]);
     if (removed.length === 0) return false;
-    await query("DELETE FROM sessions WHERE account_id = $1", [account.id]);
-    await query("DELETE FROM pending_sign_ins WHERE account_id = $1", [account.id]);
+    await endSignIns(query, account.id);
     return true;
   });
 }

@@ -1,4 +1,5 @@
 import { query, transaction } from "#lib/db.ts";
+import { endSignIns } from "#lib/queries/accounts.ts";
 
 /**
  * Replaces any earlier link for the same account.
@@ -41,8 +42,7 @@ export function acceptPasswordReset(tokenHash: string, passwordHash: string): Pr
     if (used.length === 0) return false;
 
     await query("UPDATE accounts SET password_hash = $2 WHERE id = $1", [account.id, passwordHash]);
-    await query("DELETE FROM sessions WHERE account_id = $1", [account.id]);
-    await query("DELETE FROM pending_sign_ins WHERE account_id = $1", [account.id]);
+    await endSignIns(query, account.id);
     return true;
   });
 }

@@ -1,5 +1,6 @@
 import { transaction, type Query } from "#lib/db.ts";
 import type { RecipeStatus } from "#lib/permissions.ts";
+import { DAYS_IN_TRASH } from "#lib/trash-rules.ts";
 
 /**
  * Runs statements that also see deleted recipes. The database hides those from every other
@@ -24,7 +25,7 @@ export function deleteRecipe(id: number, deletedBy: number): Promise<boolean> {
 }
 
 // Someone who deletes by mistake has this long to ask the admin for it back.
-const isKept = "deleted_at > now() - interval '30 days'";
+const isKept = `deleted_at > now() - interval '${DAYS_IN_TRASH} days'`;
 
 export type DeletedRecipe = {
   id: number;
@@ -42,7 +43,7 @@ export function listTrash(): Promise<DeletedRecipe[]> {
     query<DeletedRecipe>(
       `SELECT recipes.id, title, status, people.name AS "personName",
               accounts.display_name AS "deletedBy", deleted_at AS "deletedAt",
-              ceil(30 - extract(epoch FROM now() - deleted_at) / 86400)::integer AS "daysLeft"
+              ceil(${DAYS_IN_TRASH} - extract(epoch FROM now() - deleted_at) / 86400)::integer AS "daysLeft"
          FROM recipes
          JOIN people ON people.id = recipes.person_id
          JOIN accounts ON accounts.id = recipes.deleted_by

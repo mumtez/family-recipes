@@ -8,13 +8,20 @@ import { accessForm, resetLinkForm, roleForm } from "#lib/validation/change-acco
 import { requireAdmin } from "../../gate.ts";
 import { roleNames } from "../../role-names.ts";
 
-export type ChangeState = { problem?: string | undefined; done?: string };
+export type ChangeState = {
+  problem?: string | undefined;
+  done?: string;
+  /** What was chosen, given back only when it was not saved. */
+  role?: string;
+};
 
 export async function changeRole(_previous: ChangeState, formData: FormData): Promise<ChangeState> {
   const viewer = await requireAdmin();
+  const role = String(formData.get("role"));
   const form = roleForm.safeParse(Object.fromEntries(formData));
-  if (!form.success) return { problem: form.error.issues[0]?.message };
-  return change(viewer.id, form.data, `The role is now ${roleNames[form.data.role]}.`);
+  if (!form.success) return { problem: form.error.issues[0]?.message, role };
+  const state = await change(viewer.id, form.data, `The role is now ${roleNames[form.data.role]}.`);
+  return state.problem ? { ...state, role } : state;
 }
 
 export async function changeAccess(_previous: ChangeState, formData: FormData): Promise<ChangeState> {

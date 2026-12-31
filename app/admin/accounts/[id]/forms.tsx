@@ -23,13 +23,14 @@ function Outcome({ problem, done }: ChangeState) {
 
 export function RoleForm({ id, role }: { id: number; role: Role }) {
   const [state, action, isPending] = useActionState(changeRole, {});
+  const chosen = state.role ?? role;
   return (
     <form action={action} className={form.form}>
       <Outcome {...state} />
       <input type="hidden" name="accountId" value={id} />
       <label htmlFor="role">Role</label>
       {/* React resets a form after its action, and a select then forgets a new default. */}
-      <select key={role} id="role" name="role" className={styles.field} defaultValue={role}>
+      <select key={chosen} id="role" name="role" className={styles.field} defaultValue={chosen}>
         {Object.entries(roleNames).map(([value, name]) => (
           <option key={value} value={value}>
             {name}

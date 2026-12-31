@@ -2,6 +2,7 @@ import { z } from "zod";
 import { addressId } from "#lib/address-id.ts";
 import { categories } from "#lib/categories.ts";
 import type { RecipeText } from "#lib/queries/recipes.ts";
+import { rowId } from "#lib/validation/fields.ts";
 import { personFields } from "#lib/validation/person.ts";
 import { count, isSeen, long, oneLine, orNull, short } from "#lib/validation/text.ts";
 
@@ -88,7 +89,7 @@ const recipeForm = (status: RecipeText["status"]) =>
     notes: long(5_000),
   });
 
-const personForm = z.object({
+const knownPersonForm = z.object({
   person: z
     .string()
     .transform(addressId)
@@ -101,6 +102,12 @@ const newPersonForm = z.object({
   newRelation: personFields.relation,
   newStory: personFields.story,
 });
+
+/** The recipe to change, and the version that was on the screen. */
+export const recipeVersion = z.object({ recipeId: rowId, version: rowId });
+
+/** The status that the pressed button names. */
+export const statusChoice = z.object({ status: z.enum(["draft", "published"]) });
 
 /** The recipe to save, or every problem with what was typed, each with its field. */
 export function checkRecipe(
@@ -115,7 +122,7 @@ export function checkRecipe(
             newPerson: { name: newName, arabicName: newArabicName, relation: newRelation, story: newStory },
           }))
           .safeParse(typed)
-      : personForm.transform(({ person }) => ({ personId: Number(person) })).safeParse(typed);
+      : knownPersonForm.transform(({ person }) => ({ personId: Number(person) })).safeParse(typed);
   if (text.success && from.success) return { recipe: { ...text.data, from: from.data, status } };
 
   const problems: RecipeProblems = {};

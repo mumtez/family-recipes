@@ -16,6 +16,9 @@ export async function findSignInAccount(email: string): Promise<SignInAccount | 
   return account;
 }
 
+/** An account whose password was given. `passwordHash` is the stored one that it matched. */
+export type ProvenPassword = { accountId: number; passwordHash: string };
+
 /**
  * Whether the account can still sign in with the password that was checked. Until the end of the
  * transaction nobody can change that, so whatever the caller adds is there for a change to end.
@@ -26,6 +29,12 @@ export async function holdAccount(query: Query, id: number, passwordHash: string
     passwordHash,
   ]);
   return held.length === 1;
+}
+
+/** Ends the account's sessions and half-finished sign-ins. */
+export async function endSignIns(query: Query, accountId: number) {
+  await query("DELETE FROM sessions WHERE account_id = $1", [accountId]);
+  await query("DELETE FROM pending_sign_ins WHERE account_id = $1", [accountId]);
 }
 
 type NewAccount = { email: string; displayName: string; passwordHash: string; role: Role };
@@ -81,8 +90,7 @@ export function changeAccount(
     if (isAdminNow && !isAdminAfter && locked.length === 1) return "last admin";
 
     await query("UPDATE accounts SET role = $2, disabled = $3 WHERE id = $1", [id, role, disabled]);
-    await query("DELETE FROM sessions WHERE account_id = $1", [id]);
-    await query("DELETE FROM pending_sign_ins WHERE account_id = $1", [id]);
+    await endSignIns(query, id);
     if (disabled) await query("DELETE FROM password_resets WHERE account_id = $1", [id]);
     return "changed";
   });

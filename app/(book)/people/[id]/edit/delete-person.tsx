@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { RecipeCounts } from "#lib/queries/people.ts";
+import { DAYS_IN_TRASH } from "#lib/trash-rules.ts";
 import page from "../../../book-page.module.css";
 import styles from "../../../recipes/recipe-form.module.css";
 import { removePerson } from "./actions.ts";
@@ -20,7 +21,8 @@ export function DeletePerson({ id, name, recipes }: { id: number; name: string; 
       <p className={page.quiet} role={state.recipes ? "alert" : undefined}>
         <bdi>{name}</bdi> has {count}, and every recipe needs someone it comes from.
         {inBook > 0 && " Edit each recipe, drafts too, and choose someone else first."}
-        {inTrash > 0 && " A recipe leaves the trash for good after 30 days, or you can restore it and choose someone else."}
+        {inTrash > 0 && 
+          ` A recipe leaves the trash for good after ${DAYS_IN_TRASH} days, or you can restore it and choose someone else.`}
       </p>
     );
   }
