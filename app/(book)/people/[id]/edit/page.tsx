@@ -21,11 +21,11 @@ export async function generateMetadata({ params }: PageProps<"/people/[id]/edit"
 }
 
 export default async function EditPersonPage({ params }: PageProps<"/people/[id]/edit">) {
-  const { id, name, arabicName, relation, story } = await loadPerson((await params).id);
+  const { id, name, arabicName, relation, story, version } = await loadPerson((await params).id);
   const typed = { name, arabicName: arabicName ?? "", relation: relation ?? "", story: story ?? "" };
   return (
     <BookPage title="Edit this person" arabicTitle={null}>
-      <PersonForm id={id} typed={typed} />
+      <PersonForm id={id} typed={typed} version={version} />
       <h2>
         Delete <bdi>{name}</bdi>
       </h2>

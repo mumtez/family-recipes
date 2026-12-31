@@ -90,6 +90,32 @@ test("two people edit a recipe at once, and the admin restores the first text", 
   expect(problems).toEqual([]);
 });
 
+test("an admin in two tabs is warned before one overwrites what the other said about a person", async ({ page }) => {
+  const problems = watchForProblems(page);
+  await becomeAdmin(page);
+  const person = await createPerson({ name: unique("Teta"), arabic_name: "تيتا", relation: "Grandma" });
+  await createRecipe({ person_id: person.id });
+  const other = await page.context().newPage();
+  for (const tab of [page, other]) await tab.goto(`/people/${person.id}/edit`);
+  await field(other, "Their story").fill("From the other tab.");
+  await press(other, "Save changes");
+  await expect(other.getByText("From the other tab.")).toBeVisible();
+
+  await field(page, "Their story").fill("Mine.");
+  await press(page, "Save changes");
+  await expect(page.getByRole("alert").filter({ hasText: "Someone changed this person" })).toBeFocused();
+  await expect(field(page, "Their story")).toHaveValue("Mine.");
+  await check(page, "person-changed-meanwhile");
+  const [current] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.getByRole("link", { name: "See this person as they are now" }).click(),
+  ]);
+  await expect(current.getByText("From the other tab.")).toBeVisible();
+  await press(page, "Save mine instead");
+  await expect(page.getByRole("main").getByText("Mine.")).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test("the admin corrects a person, and is told why someone with recipes cannot be deleted", async ({ page }) => {
   const problems = watchForProblems(page);
   await becomeAdmin(page);

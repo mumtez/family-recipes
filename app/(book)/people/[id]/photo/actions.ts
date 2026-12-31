@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { deletePersonPhoto } from "#lib/queries/photos.ts";
 import { removeLoosePhotoFiles } from "#lib/remove-photo-files.ts";
 import { currentViewer } from "#lib/session.ts";
-import { personChoice } from "#lib/validation/photo.ts";
+import { personChoice } from "#lib/validation/person.ts";
 import { openPersonPhoto } from "./open-person-photo.ts";
 
 export type RemoveState = { problem?: string; done?: string };

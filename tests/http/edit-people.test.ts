@@ -151,6 +151,61 @@ test("a person who is not there cannot be edited or deleted", async () => {
     for (const personId of ["999999999", "abc", ""]) {
       expect((await sendForm(form, { name: "Nobody", personId })).status, personId).toBe(404);
     }
+    if (button === "Save changes") expect((await sendForm(form, { name: "Nobody", version: "abc" })).status).toBe(404);
   }
   expect((await request("/people/999999999/edit", { headers: admin.headers })).status).toBe(404);
+});
+
+const warningIn = (html: string) => words(/<div[^>]*role="alert"[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? "");
+
+test("an admin who saves an older copy of a person is told, keeps what they typed, and can save it on purpose", async () => {
+  const person = await createPerson({ name: unique("Teta") });
+  const page = `/people/${person.id}`;
+  const other = await adminWithSecondStep();
+  const form = await openForm(`${page}/edit`, "Save changes", { headers: other.headers });
+  await save(person.id, { name: person.name, story: "From the first." });
+  const mine = { name: unique("Tayta"), arabicName: "تيتا", relation: "Aunt", story: "Mine." };
+
+  const refused = await sendForm(form, { ...mine, name: "" });
+  expect(problemsIn(await refused.clone().text())).toHaveProperty("name");
+  const corrected = await openForm(`${page}/edit`, "Save changes", { headers: other.headers, html: await refused.text() });
+  const html = await (await sendForm(corrected, mine)).text();
+
+  expect(warningIn(html)).toContain("Not saved. Someone changed this person");
+  expect(html).toMatch(new RegExp(`<a [^>]*href="${page}"[^>]*>See this person as they are now`));
+  expect(typedIn(html)).toEqual(mine);
+  expect(await readPage(page, admin.headers)).toContain("From the first.");
+
+  // A third change while they decide is not overwritten either.
+  await save(person.id, { name: person.name, story: "From the third." });
+  const second = await openForm(`${page}/edit`, "Save mine instead", { headers: other.headers, html });
+  const again = await (await sendForm(second, mine)).text();
+  expect(warningIn(again)).toContain("Not saved.");
+  expect(await readPage(page, admin.headers)).toContain("From the third.");
+
+  const last = await openForm(`${page}/edit`, "Save mine instead", { headers: other.headers, html: again });
+  expect((await sendForm(last, mine)).status).toBe(303);
+  expect(await readPage(page, admin.headers)).toContain("Mine.");
+});
+
+test("saving the same text about a person twice is no conflict", async () => {
+  const person = await createPerson();
+  const form = await openForm(`/people/${person.id}/edit`, "Save changes", { headers: admin.headers });
+  const typed = { name: person.name, story: "Once." };
+  expect((await sendForm(form, typed)).status).toBe(303);
+  expect((await sendForm(form, typed)).status).toBe(303);
+});
+
+test("of two changes to a person sent at the same moment, the second is refused with a warning", async () => {
+  const person = await createPerson();
+  const form = await openForm(`/people/${person.id}/edit`, "Save changes", { headers: admin.headers });
+
+  const [first, second] = await inThisOrder(
+    { people: person.id },
+    ...["First.", "Second."].map((story) => () => sendForm(form, { name: person.name, story })),
+  );
+
+  expect([first?.status, second?.status]).toEqual([303, 200]);
+  expect(warningIn((await second?.text()) ?? "")).toContain("Not saved.");
+  expect(await readPage(`/people/${person.id}`, admin.headers)).toContain("First.");
 });

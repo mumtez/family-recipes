@@ -1,4 +1,4 @@
-import { query, type Query } from "#lib/db.ts";
+import { query, transaction, type Query } from "#lib/db.ts";
 import { withTrash } from "#lib/queries/trash.ts";
 
 export type PersonName = { id: number; name: string };
@@ -18,18 +18,20 @@ export type Person = PersonName & {
   arabicName: string | null;
   relation: string | null;
   story: string | null;
+  /** 1 when they were added, and one more with each change. */
+  version: number;
 };
 
 export async function findPerson(id: number, { everyone }: Seen): Promise<Person | undefined> {
   const [person] = await query<Person>(
-    `SELECT id, name, arabic_name AS "arabicName", relation, story FROM people WHERE ${isSeen} AND id = $2`,
+    `SELECT id, name, arabic_name AS "arabicName", relation, story, revision AS version FROM people WHERE ${isSeen} AND id = $2`,
     [everyone, id],
   );
   return person;
 }
 
 /** What the book says about a person. */
-export type NewPerson = Omit<Person, "id">;
+export type NewPerson = Omit<Person, "id" | "version">;
 
 /** Takes the `query` of a transaction, because a person is added together with a recipe. */
 export async function addPerson(person: NewPerson, query: Query): Promise<number> {
@@ -41,13 +43,28 @@ export async function addPerson(person: NewPerson, query: Query): Promise<number
   return added.id;
 }
 
-/** False when there is no such person. */
-export async function changePerson(id: number, person: NewPerson): Promise<boolean> {
-  const changed = await query(
-    "UPDATE people SET name = $2, arabic_name = $3, relation = $4, story = $5 WHERE id = $1 RETURNING id",
-    [id, person.name, person.arabicName, person.relation, person.story],
-  );
-  return changed.length > 0;
+/**
+ * `startedFrom` is the version that was on the screen. If the person has changed since, nothing
+ * is saved and the newest version's number is returned. The same text again is not a change.
+ */
+export function changePerson(id: number, startedFrom: number, person: NewPerson): Promise<"changed" | "gone" | number> {
+  const values = [id, person.name, person.arabicName, person.relation, person.story];
+  return transaction(async (query) => {
+    const [now] = await query<{ version: number; isSame: boolean }>(
+      `SELECT revision AS version, (name, arabic_name, relation, story) IS NOT DISTINCT FROM ($2, $3, $4, $5) AS "isSame"
+         FROM people WHERE id = $1 FOR NO KEY UPDATE`,
+      values,
+    );
+    if (!now) return "gone";
+    // First, so that pressing the button twice is not a conflict with oneself.
+    if (now.isSame) return "changed";
+    if (now.version !== startedFrom) return now.version;
+    await query(
+      `UPDATE people SET name = $2, arabic_name = $3, relation = $4, story = $5, revision = revision + 1 WHERE id = $1`,
+      values,
+    );
+    return "changed";
+  });
 }
 
 /** The recipes that keep a person from being deleted, drafts and the trash included. */
