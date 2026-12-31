@@ -59,3 +59,11 @@ export async function createRecipe(values: RecipeValues = {}) {
     ...values,
   });
 }
+
+/** Deletes a recipe as the site does, now or some days ago, without a page to do it from. */
+export async function putInTrash(recipe: { id: number }, deletedBy: { id: number }, daysAgo = 0) {
+  await db.query(
+    "UPDATE recipes SET deleted_at = now() - make_interval(days => $3), deleted_by = $2 WHERE id = $1",
+    [recipe.id, deletedBy.id, daysAgo],
+  );
+}
