@@ -102,3 +102,8 @@ export function canDeleteComment(viewer: Viewer | undefined, authorId: number): 
 export function canManageAccounts(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);
 }
+
+/** Seeing what was deleted, and bringing it back. */
+export function canOpenTrash(viewer: Viewer | undefined): boolean {
+  return canAdminister(viewer);
+}
