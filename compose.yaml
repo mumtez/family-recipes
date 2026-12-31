@@ -32,6 +32,17 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  # Only when asked for: docker compose run --rm create-reset-link
+  create-reset-link:
+    profiles: [commands]
+    build: { context: ., target: tools }
+    command: ["node", "db/create-reset-link.ts"]
+    environment:
+      DATABASE_URL: postgres://recipes_app:${RECIPES_APP_PASSWORD}@db:5432/recipes
+      APP_ORIGIN: ${APP_ORIGIN:?run npm run setup}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
   # Only when asked for: docker compose run --rm switch-off-second-step
   switch-off-second-step:
     profiles: [commands]
