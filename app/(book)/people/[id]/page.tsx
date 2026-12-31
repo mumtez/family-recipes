@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addressId } from "#lib/address-id.ts";
-import { visibleRecipeStatuses } from "#lib/permissions.ts";
+import { canSeeEveryPerson, visibleRecipeStatuses } from "#lib/permissions.ts";
 import { findPerson } from "#lib/queries/people.ts";
 import { listRecipesFrom } from "#lib/queries/recipes.ts";
 import { currentViewer } from "#lib/session.ts";
@@ -13,7 +13,7 @@ import { RecipeLine } from "../../recipe-line.tsx";
 // Cached for one request, because the page and its title both need the person.
 const loadPerson = cache(async (id: string) => {
   const personId = addressId(id) ?? notFound();
-  return (await findPerson(personId)) ?? notFound();
+  return (await findPerson(personId, { everyone: canSeeEveryPerson(await currentViewer()) })) ?? notFound();
 });
 
 export async function generateMetadata({ params }: PageProps<"/people/[id]">): Promise<Metadata> {

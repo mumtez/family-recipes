@@ -50,6 +50,31 @@ export function canRateAndKeepFavorites(viewer: Viewer | undefined): viewer is V
   return viewer !== undefined && !mustSetUpSecondStep(viewer);
 }
 
+/**
+ * Whether someone may know of every person. To others a person exists only once a recipe
+ * of theirs is published: a name on its own would give away that a draft is waiting.
+ */
+export function canSeeEveryPerson(viewer: Viewer | undefined): boolean {
+  return visibleRecipeStatuses(viewer).includes("draft");
+}
+
+/** Entering a recipe, and adding the person it comes from when they are new. */
+export function canAddRecipes(viewer: Viewer | undefined): boolean {
+  return viewer?.role === "contributor" || canAdminister(viewer);
+}
+
+/**
+ * Changing a draft's text and publishing it: whoever entered it, while they may still add
+ * recipes, and the admin. `enteredBy` is null when no account entered it.
+ */
+export function canFinishDraft(
+  viewer: Viewer | undefined,
+  recipe: { status: RecipeStatus; enteredBy: number | null },
+): boolean {
+  if (recipe.status !== "draft" || !viewer) return false;
+  return canAdminister(viewer) || (canAddRecipes(viewer) && recipe.enteredBy === viewer.id);
+}
+
 /** Reading and writing comments. A visitor is not even told that there are any. */
 export function canComment(viewer: Viewer | undefined): viewer is Viewer {
   return viewer !== undefined && !mustSetUpSecondStep(viewer);

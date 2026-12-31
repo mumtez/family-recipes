@@ -1,4 +1,6 @@
 .person {
+  /* Or a long name without spaces would make the page wider than a phone. */
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   min-width: 2.75rem;
@@ -8,6 +10,12 @@
 
 .person:hover {
   color: var(--leaf);
+}
+
+.finish {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
 }
 
 .ingredients li {

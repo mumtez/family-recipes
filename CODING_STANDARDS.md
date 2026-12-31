@@ -12,6 +12,7 @@ Names follow `GLOSSARY.md`. Add files of your own rather than growing shared one
 | Checks on what people type, one file per form (zod) | `lib/validation/<form>.ts` |
 | Fields that several forms share, and the rules for a new account or password | `lib/validation/fields.ts`, `new-account.ts` |
 | The shared origin check, which `proxy.ts` runs on every change | `lib/origin.ts` |
+| The recipe form, and what reads, checks and saves it for each page that uses it | `app/(book)/recipes/recipe-form.tsx`, `save-recipe.ts`, `lib/validation/recipe.ts` |
 | Who is signed in (`currentViewer()`), and starting and ending sessions | `lib/session.ts` |
 | Checking an email and password | `lib/sign-in.ts` |
 | A right password that still owes a code, which gives no access | `lib/pending-sign-in.ts` |
@@ -34,6 +35,8 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 - **Changes:** every Server Action and every Route Handler that changes something does these in order: permission check, validation, query. `proxy.ts` has already refused anything from another site with a 403, so never narrow its matcher. GET requests change nothing.
 - **Sessions:** only `startSession()` signs anyone in, after everything the account must prove is proven. Whatever changes an account's role, access or password ends its sessions and pending sign-ins in the same transaction. Hold a half-finished sign-in in a record of its own, never in a session.
 - **Rate limits:** call `takeAttempt()` before the costly or guessable work, and `giveBackAttempt()` after a success if only failures should count. Every limit ends by itself, and one stranger must not be able to use up someone else's.
+- **People:** to a visitor, a person exists only once a recipe of theirs is published. Pass `canSeeEveryPerson()` to the queries for people.
+- **After a change** to recipes or people, call `revalidatePath("/", "layout")`: the contents beside every page show them.
 - **Forms:** use `useActionState`, and return what was typed (never a password) with the problem, so forms also work before scripts load.
 - **Input:** treat addresses, forms and files as hostile, and check them on the server with `safeParse(Object.fromEntries(formData))`. Store plain text and let React escape it.
 - **Styles:** no `style` attributes, inline scripts or outside addresses; the Content Security Policy blocks them. Use a CSS module and the colours in `app/globals.css`. If a feature needs a wider policy, widen one directive in `proxy.ts` and say why.
@@ -50,6 +53,7 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 - Name a test after what a person can see or do. Check the response, not the database.
 - Set up rows with `tests/support/data.ts`. All tests share one database, so each makes its own rows with `unique()` names and never empties a table.
 - Send forms with `submitForm(page, button, fields)` from `tests/support/forms.ts`. It works for actions and handlers.
+- Fill in the recipe form with `tests/support/recipe-form.ts`, which also reads back what it holds and its problems.
 - Act as a role with `signInAs(role)` from `tests/support/accounts.ts`, and send the `headers` it returns. In browser tests use `signInBrowser(page, role)`.
 - `signInAs("admin")` gives only a password, so that admin has no powers yet. `adminWithSecondStep()` from `tests/support/second-step.ts` has them.
 - Run a server command with `runTool()` from `tests/support/tools.ts`.

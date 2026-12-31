@@ -1,7 +1,8 @@
 import type { Category } from "#lib/categories.ts";
-import { query, type Query } from "#lib/db.ts";
+import { query, transaction, type Query } from "#lib/db.ts";
 import type { Filters } from "#lib/filters.ts";
 import type { RecipeStatus } from "#lib/permissions.ts";
+import { addPerson, type NewPerson } from "#lib/queries/people.ts";
 
 export type Recipe = {
   id: number;
@@ -9,6 +10,7 @@ export type Recipe = {
   arabicTitle: string | null;
   personId: number;
   personName: string;
+  category: Category | null;
   description: string | null;
   servings: number | null;
   prepMinutes: number | null;
@@ -17,14 +19,16 @@ export type Recipe = {
   steps: string[];
   notes: string | null;
   status: RecipeStatus;
+  /** The account that typed it in, if any. */
+  enteredBy: number | null;
 };
 
 export async function findRecipe(id: number, statuses: RecipeStatus[]): Promise<Recipe | undefined> {
   const [recipe] = await query<Recipe>(
     `SELECT recipes.id, title, arabic_title AS "arabicTitle",
-            person_id AS "personId", people.name AS "personName", description,
+            person_id AS "personId", people.name AS "personName", category, description,
             servings, prep_minutes AS "prepMinutes", cook_minutes AS "cookMinutes",
-            ingredients, steps, notes, status
+            ingredients, steps, notes, status, entered_by AS "enteredBy"
        FROM recipes
        JOIN people ON people.id = recipes.person_id
       WHERE recipes.id = $1 AND status = ANY ($2)`,
@@ -102,4 +106,77 @@ export async function findNewestRecipe(statuses: RecipeStatus[]): Promise<Recipe
     [statuses],
   );
   return recipe;
+}
+
+/** The text of a recipe as someone entered it, from a person already on the site or a new one. */
+export type RecipeText = {
+  title: string;
+  arabicTitle: string | null;
+  from: { personId: number } | { newPerson: NewPerson };
+  category: Category | null;
+  description: string | null;
+  servings: number | null;
+  prepMinutes: number | null;
+  cookMinutes: number | null;
+  ingredients: string[];
+  steps: string[];
+  notes: string | null;
+  status: RecipeStatus;
+};
+
+/** Adds the person if they are new. Returns undefined if they are neither new nor on the site. */
+async function personOf({ from }: RecipeText, query: Query): Promise<number | undefined> {
+  if ("newPerson" in from) return addPerson(from.newPerson, query);
+  // Locked, so that the person cannot be deleted before the recipe is saved.
+  const [person] = await query<{ id: number }>("SELECT id FROM people WHERE id = $1 FOR KEY SHARE", [from.personId]);
+  return person?.id;
+}
+
+const columns = `person_id, title, arabic_title, category, description, servings, prep_minutes, cook_minutes,
+  ingredients, steps, notes, status`;
+
+const valuesOf = (personId: number, recipe: RecipeText) => [
+  personId,
+  recipe.title,
+  recipe.arabicTitle,
+  recipe.category,
+  recipe.description,
+  recipe.servings,
+  recipe.prepMinutes,
+  recipe.cookMinutes,
+  recipe.ingredients,
+  recipe.steps,
+  recipe.notes,
+  recipe.status,
+];
+
+/** Adds a recipe, and its person if they are new: both or neither. */
+export function addRecipe(recipe: RecipeText, enteredBy: number): Promise<number | "no such person"> {
+  return transaction(async (query) => {
+    const personId = await personOf(recipe, query);
+    if (personId === undefined) return "no such person";
+    const [added] = await query<{ id: number }>(
+      `INSERT INTO recipes (${columns}, entered_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+      [...valuesOf(personId, recipe), enteredBy],
+    );
+    if (!added) throw new Error("The recipe was not added");
+    return added.id;
+  });
+}
+
+/** Changes a draft, and adds its person if they are new: both or neither. */
+export function changeDraft(id: number, recipe: RecipeText): Promise<"changed" | "not a draft" | "no such person"> {
+  return transaction(async (query) => {
+    // Someone else may have published it since the caller looked.
+    const drafts = await query("SELECT id FROM recipes WHERE id = $1 AND status = 'draft' FOR UPDATE", [id]);
+    if (drafts.length === 0) return "not a draft";
+    const personId = await personOf(recipe, query);
+    if (personId === undefined) return "no such person";
+    await query(
+      `UPDATE recipes SET (${columns}) = ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) WHERE id = $13`,
+      [...valuesOf(personId, recipe), id],
+    );
+    return "changed";
+  });
 }
