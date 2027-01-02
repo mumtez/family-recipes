@@ -122,9 +122,9 @@ Both were tried with the version from before photos and earlier versions of reci
 
 The admin signs in with a password and a 6-digit code from an authenticator app. Until that is set up, an admin account can do nothing that only an admin may do.
 
-**Set it up.** Sign in, choose **Start**, scan the code with an authenticator app, and type the 6 digits the app shows. Do this right after making the account: until then, the password alone is enough to set it up. **Second step**, at the top of every page, opens it again.
+**Set it up.** Sign in, choose **Start**, scan the code with an authenticator app, and type the 6 digits the app shows. Do this right after making the account: until then, the password alone is enough to set it up. Until it is done, **Finish sign-in setup** at the top of every page opens it again. Afterwards it is **Sign-in security** on the **Accounts** page.
 
-**Recovery codes.** You then get ten recovery codes, shown only once. Keep them away from your phone. Each one signs you in once in place of a code from the app: choose **I do not have my phone** after giving your password. The **Second step** page says how many are left and makes ten new ones, which cancels the old ones. That needs a code from the app.
+**Recovery codes.** You then get ten recovery codes, shown only once. Keep them away from your phone. Each one signs you in once in place of a code from the app: choose **I do not have my phone** after giving your password. The **Sign-in security** page says how many are left and makes ten new ones, which cancels the old ones. That needs a code from the app.
 
 **If the phone and the recovery codes are both lost**, run this on the server and give the admin's email:
 

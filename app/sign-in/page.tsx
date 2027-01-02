@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentViewer } from "#lib/session.ts";
 import { SignInForm } from "./form.tsx";
@@ -13,9 +12,6 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
   const isPasswordChanged = (await searchParams).password === "changed";
   return (
     <main className={`book ${styles.page}`}>
-      <Link href="/" className={styles.back}>
-        Back to contents
-      </Link>
       <h1>Sign in</h1>
       {isPasswordChanged ? (
         <p role="status">Your password is changed. Sign in with the new one.</p>

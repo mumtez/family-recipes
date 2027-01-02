@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { canOpenSecondStep, mustSetUpSecondStep } from "#lib/permissions.ts";
 import { findSecondStep } from "#lib/queries/second-steps.ts";
@@ -11,7 +10,7 @@ import { CodeForm } from "./code-form.tsx";
 import { QrCode } from "./qr-code.tsx";
 import styles from "./second-step.module.css";
 
-export const metadata: Metadata = { title: "Second step" };
+export const metadata: Metadata = { title: "Sign-in security" };
 
 export default async function SecondStepPage() {
   const viewer = await currentViewer();
@@ -24,10 +23,7 @@ export default async function SecondStepPage() {
 
   return (
     <main className={`book ${formStyles.page} ${styles.page}`}>
-      <Link href="/" className={formStyles.back}>
-        Back to contents
-      </Link>
-      <h1>Second step</h1>
+      <h1>Sign-in security</h1>
       {isSettingUp && !details ? (
         <>
           <p>

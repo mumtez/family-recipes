@@ -17,9 +17,6 @@ export default async function AccountsPage() {
   const accounts = await listAccounts();
   return (
     <main className={`book ${page.page} ${styles.page}`}>
-      <Link href="/" className={page.back}>
-        Back to contents
-      </Link>
       <h1>Accounts</h1>
 
       <h2>Invite someone</h2>
@@ -39,6 +36,11 @@ export default async function AccountsPage() {
           </li>
         ))}
       </ul>
+
+      <h2>Your own account</h2>
+      <Link href="/second-step" prefetch={false} className={page.back}>
+        Sign-in security
+      </Link>
     </main>
   );
 }

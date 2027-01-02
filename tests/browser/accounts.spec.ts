@@ -25,6 +25,7 @@ test("the admin invites someone, whose link survives being opened first", async 
   await expect(field).toBeVisible();
   const link = await field.inputValue();
   await look(page, "1-invite");
+  await page.screenshot({ path: test.info().outputPath("accounts-top.png") });
   expect(problems).toEqual([]);
 
   const theirs = await (await browser.newContext(test.info().project.use)).newPage();
@@ -87,18 +88,18 @@ test("the admin changes, disables and enables an account and makes a reset link 
   await theirs.context().close();
 });
 
-test("the admin's bar has room for both links, a long name and the way out", async ({ page }) => {
+test("the admin's bar has room for Home, the accounts, a long name and the way out", async ({ page }) => {
   const account = await becomeAdmin(page);
   await db.query("UPDATE accounts SET display_name = $1 WHERE id = $2", [
     "Sample admin with a very long name that goes on",
     account.id,
   ]);
-  await page.goto("/");
+  await page.goto("/admin/accounts");
   const top = page.getByRole("banner");
 
   for (const control of [
+    top.getByRole("link", { name: "Home" }),
     top.getByRole("link", { name: "Accounts" }),
-    top.getByRole("link", { name: "Second step" }),
     top.getByRole("button", { name: "Sign out" }),
   ]) {
     await expect(control).toBeInViewport({ ratio: 1 });

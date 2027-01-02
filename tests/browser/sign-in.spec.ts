@@ -60,8 +60,9 @@ for (const address of ["/", "/sign-in", "/no-such-page"]) {
     await expectAccessible(page);
     await expectNoSidewaysScroll(page);
 
-    // It is the first thing the keyboard reaches.
+    // It is the first thing the keyboard reaches, after Home where there is one.
     await page.keyboard.press("Tab");
+    if (address !== "/") await page.keyboard.press("Tab");
     await expect(link).toBeFocused();
     await page.screenshot({ path: test.info().outputPath("top.png") });
   });

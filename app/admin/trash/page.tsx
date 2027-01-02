@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { canOpenTrash } from "#lib/permissions.ts";
 import { listTrash } from "#lib/queries/trash.ts";
 import { shownTitle } from "#lib/recipe-title.ts";
@@ -19,9 +18,6 @@ export default async function TrashPage() {
   const recipes = await listTrash();
   return (
     <main className={`book ${page.page} ${styles.page}`}>
-      <Link href="/" className={page.back}>
-        Back to contents
-      </Link>
       <h1>Trash</h1>
       <p>
         Deleted recipes stay here for {DAYS_IN_TRASH} days, then they are removed for good. Restoring one brings back

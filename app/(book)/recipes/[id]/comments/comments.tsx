@@ -17,7 +17,7 @@ export async function Comments({ recipeId }: { recipeId: number }) {
         <p className={page.quiet}>
           {/* The sign-in page turns away an admin who only owes the second step. */}
           {canOpenSecondStep(viewer) ? (
-            <Link href="/second-step" className={styles.signIn}>Set up the second step</Link>
+            <Link href="/second-step" className={styles.signIn}>Finish sign-in setup</Link>
           ) : (
             <Link href="/sign-in" className={styles.signIn}>Sign in</Link>
           )}{" "}
