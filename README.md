@@ -149,4 +149,4 @@ npm test -- tests/http/recipe.test.ts     # only the files named
 
 `npm test` builds the site, starts it with a temporary database, and removes both afterwards. Browser tests leave screenshots at phone and desktop size in `test-results/`.
 
-Code conventions are in `CODING_STANDARDS.md`. The fonts are under the SIL Open Font License; the licences are in `app/fonts/`.
+To change the site, read `AGENTS.md` first: every change is a reviewed pull request into `integration/recipes-v1`. Code conventions are in `CODING_STANDARDS.md`. The fonts are under the SIL Open Font License; the licences are in `app/fonts/`.
