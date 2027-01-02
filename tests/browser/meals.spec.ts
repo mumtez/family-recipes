@@ -20,10 +20,12 @@ async function look(page: Page, name: string) {
 
 async function expectLargeControls(page: Page) {
   const controls = page.locator("header a, main button:visible, main summary, main select, main label:has(input), main a:visible");
-  for (const control of await controls.all()) {
-    const { height } = (await control.boundingBox())!;
-    expect(height, await control.innerText()).toBeGreaterThanOrEqual(44);
-  }
+  // Measured in one go: the form lists every account, and asking for each one apart takes longer than a test may.
+  const sizes = await controls.evaluateAll((all) =>
+    all.map((control) => ({ text: control.textContent, height: control.getBoundingClientRect().height })),
+  );
+  expect(sizes).not.toEqual([]);
+  expect(sizes.filter(({ height }) => height < 44)).toEqual([]);
 }
 
 test("a member posts a meal with recipes, a chef, who was there and photos", async ({ page }) => {
