@@ -130,3 +130,12 @@ export function canManageAccounts(viewer: Viewer | undefined): boolean {
 export function canOpenTrash(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);
 }
+
+/** Asking for something new on the site. Only the admin reads what others asked for. */
+export function canRequestFeatures(viewer: Viewer | undefined): viewer is Viewer {
+  return viewer !== undefined && !mustSetUpSecondStep(viewer);
+}
+
+export function canManageFeatureRequests(viewer: Viewer | undefined): boolean {
+  return canAdminister(viewer);
+}

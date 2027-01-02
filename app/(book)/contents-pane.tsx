@@ -37,10 +37,10 @@ export function ContentsPane({ children }: { children: ReactNode }) {
         </a>
       )}
       {isHome ? (
-        <h1>Our family’s recipes</h1>
+        <h1>Our Aburustum family recipes</h1>
       ) : (
         <p className={styles.title}>
-          <CurrentLink href="/">Our family’s recipes</CurrentLink>
+          <CurrentLink href="/">Our Aburustum family recipes</CurrentLink>
         </p>
       )}
       {children}

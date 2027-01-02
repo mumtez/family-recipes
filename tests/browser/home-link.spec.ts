@@ -30,7 +30,7 @@ test("Home is at the top left of the admin's pages and leads to the cookbook", a
   await page.keyboard.press("Tab");
   await expect(home(page)).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Our family’s recipes");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Our Aburustum family recipes");
   await expect(home(page)).toHaveCount(0);
 });
 

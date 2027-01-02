@@ -45,13 +45,14 @@ beforeAll(async () => {
   } satisfies Record<Role, Sender>);
 }, 60_000);
 
-const made = { recipes: [] as number[], people: [] as number[], accounts: [] as number[] };
+const made = { recipes: [] as number[], people: [] as number[], accounts: [] as number[], requests: [] as number[] };
 
 // There are hundreds of scenes, and the contents that other tests read would grow by all of them.
 afterEach(async () => {
   await db.query("DELETE FROM recipes WHERE id = ANY ($1) OR person_id = ANY ($2)", [made.recipes, made.people]);
   await db.query("DELETE FROM people WHERE id = ANY ($1)", [made.people]);
   await db.query("DELETE FROM accounts WHERE id = ANY ($1)", [made.accounts]);
+  await db.query("DELETE FROM feature_requests WHERE id = ANY ($1)", [made.requests]);
   for (const ids of Object.values(made)) ids.length = 0;
 });
 
@@ -68,6 +69,8 @@ async function setScene() {
   const photo = (place: object) =>
     insert("photos", { ...place, file_name: randomBytes(16).toString("hex"), width: 60, height: 80, bytes: 1 });
   const [nobodysPerson, account] = [await createPerson(), await createAccount("member")];
+  const featureRequest = await insert("feature_requests", { account_id: senders.member.id, text: unique("Sample request") });
+  made.requests.push(featureRequest.id);
   made.recipes.push(recipe.id, draft.id, deleted.id);
   made.people.push(person.id, draft.person_id, deleted.person_id, nobodysPerson.id);
   made.accounts.push(account.id);
@@ -81,6 +84,7 @@ async function setScene() {
     personPhoto: await photo({ person_id: person.id, added_by: by }),
     comment: await insert("comments", { recipe_id: recipe.id, account_id: senders.member.id, text: "Sample comment" }),
     account,
+    featureRequest,
   };
 }
 type Scene = Awaited<ReturnType<typeof setScene>>;
@@ -276,6 +280,23 @@ const actions: Record<string, Action> = {
     form: ({ deleted }) => ["/admin/trash", "Restore", { recipeId: String(deleted.id) }],
     done: ({ deleted }) => isTrue("SELECT deleted_at IS NULL FROM recipes WHERE id = $1", [deleted.id]),
   },
+  "admin/feature-requests markRequest": {
+    may: admin,
+    form: ({ featureRequest }) => ["/admin/feature-requests", "Mark as done", { requestId: String(featureRequest.id) }],
+    done: ({ featureRequest }) =>
+      isTrue("SELECT done_at IS NOT NULL FROM feature_requests WHERE id = $1", [featureRequest.id]),
+  },
+  "admin/feature-requests removeRequest": {
+    may: admin,
+    form: ({ featureRequest }) => ["/admin/feature-requests", "Delete request", { requestId: String(featureRequest.id) }],
+    done: ({ featureRequest }) => isTrue("NOT EXISTS (SELECT FROM feature_requests WHERE id = $1)", [featureRequest.id]),
+  },
+  "request-a-feature sendRequest": {
+    may: family,
+    form: ({ recipe }) => ["/request-a-feature", "Send request", { text: `For ${recipe.title}` }],
+    done: ({ recipe }, { id }) =>
+      isTrue("EXISTS (SELECT FROM feature_requests WHERE account_id = $1 AND text = $2)", [id, `For ${recipe.title}`]),
+  },
   // From here on, what counts is what someone knows or has, and not who they are.
   "invite findInvite": {
     may: everyone,
@@ -414,6 +435,8 @@ const pages: Record<string, Page> = {
   "GET photos/[id]/[size]": { may: family, path: () => `/photos/${draftPhoto}/480` },
   "GET admin/accounts": { may: admin, path: () => "/admin/accounts" },
   "GET admin/accounts/[id]": { may: admin, path: ({ account }) => `/admin/accounts/${account.id}` },
+  "GET admin/feature-requests": { may: admin, path: () => "/admin/feature-requests" },
+  "GET request-a-feature": { may: family, path: () => "/request-a-feature" },
   "GET admin/trash": { may: admin, path: () => "/admin/trash" },
   "GET second-step": { may: ["admin with only a password", "admin"], path: () => "/second-step" },
   // Whoever is signed in is sent on.
@@ -446,7 +469,7 @@ test.each(Object.entries(pages).flatMap(([name, page]) => roles.map((role) => ({
     if (!page.may.includes(role)) {
       const data = await request(page.path(scene), { headers: { ...senders[role].headers, RSC: "1" } });
       const text = await data.text();
-      for (const secret of [scene.draft.title, scene.account.email]) expect(text).not.toContain(secret);
+      for (const secret of [scene.draft.title, scene.account.email, scene.featureRequest.text]) expect(text).not.toContain(secret);
     }
   },
 );
