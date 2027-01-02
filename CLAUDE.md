@@ -1,6 +1,8 @@
 # Family Recipes
 
-This repository is public. Never commit secrets, server or network details, email addresses, surnames or real family content. Private notes live in `private/`, which is ignored.
+@AGENTS.md
+
+This repository is public. Never commit secrets, server or network details, email addresses, surnames (except in the site's own heading) or real family content. Private notes live in `private/`, which is ignored.
 
 ## Agent skills
 
