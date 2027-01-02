@@ -128,6 +128,7 @@ test("everything typed is still there after a problem, with nothing saved", asyn
     newStory: "One\nTwo",
     category: "Soups",
     description: "\nStarts on the second line",
+    links: "A video https://example.com/a b\nhttps://example.com/",
     servings: "six",
     prepMinutes: "10",
     cookMinutes: "0",

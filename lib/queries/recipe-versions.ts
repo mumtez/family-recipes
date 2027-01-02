@@ -30,8 +30,8 @@ async function lockRecipe(query: Query, id: number): Promise<(NewerVersion & { p
 async function isSameAsNow(query: Query, id: number, values: unknown[]): Promise<boolean> {
   const same = await query(
     `SELECT id FROM recipes
-      WHERE id = $13
-        AND (${columns}) IS NOT DISTINCT FROM ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      WHERE id = $14
+        AND (${columns}) IS NOT DISTINCT FROM ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
     [...values, id],
   );
   return same.length > 0;
@@ -50,9 +50,9 @@ async function saveNextVersion(query: Query, id: number, values: unknown[], chan
   // The clock and not now(), which is when this began to wait for another change to finish.
   await query(
     `UPDATE recipes
-        SET (${columns}) = ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12),
-            version = version + 1, changed_at = clock_timestamp(), changed_by = $14
-      WHERE id = $13`,
+        SET (${columns}) = ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13),
+            version = version + 1, changed_at = clock_timestamp(), changed_by = $15
+      WHERE id = $14`,
     [...values, id, changedBy],
   );
 }
@@ -95,6 +95,7 @@ export const recipeParts = [
   "person",
   "category",
   "description",
+  "links",
   "servings",
   "prepMinutes",
   "cookMinutes",
@@ -137,6 +138,7 @@ export function listVersions(recipeId: number): Promise<VersionSummary[]> {
                 ),
                 isOther("category", "category"),
                 isOther("description", "description"),
+                isOther("links", "links"),
                 isOther("servings", "servings"),
                 isOther("prepMinutes", "prep_minutes"),
                 isOther("cookMinutes", "cook_minutes"),
@@ -175,7 +177,7 @@ export async function findEarlierVersion(
 ): Promise<RecipeVersion | undefined> {
   const [found] = await run<RecipeVersion>(
     `SELECT version, title, arabic_title AS "arabicTitle", person_id AS "personId",
-            coalesce(people.name, person_name) AS "personName", category, description, servings,
+            coalesce(people.name, person_name) AS "personName", category, description, links, servings,
             prep_minutes AS "prepMinutes", cook_minutes AS "cookMinutes", ingredients, steps, notes, status,
             changed_at AS "changedAt", display_name AS "changedByName"
        FROM recipe_versions
