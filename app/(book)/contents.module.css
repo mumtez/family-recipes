@@ -76,3 +76,10 @@
     font-size: 1.875rem;
   }
 }
+
+/* As the page itself does, in globals.css. */
+@media (display-mode: standalone) {
+  .pane {
+    overscroll-behavior: none;
+  }
+}
