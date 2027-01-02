@@ -3,12 +3,12 @@ import type { Comment } from "#lib/queries/comments.ts";
 import { CommentList } from "./comment-list.tsx";
 import styles from "./comments.module.css";
 import { NewComment } from "./forms.tsx";
-import type { RemoveAction, WriteAction } from "./writing.ts";
+import type { CommentPlace, RemoveAction, WriteAction } from "./writing.ts";
 
 type Props = {
   viewer: Viewer;
   comments: Comment[];
-  about: { name: "recipeId" | "mealId"; value: number };
+  about: CommentPlace;
   write: WriteAction;
   change: WriteAction;
   remove: RemoveAction;

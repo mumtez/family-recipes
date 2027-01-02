@@ -120,15 +120,25 @@ async function unlessMissing<Result>(work: (query: Query) => Promise<Result>): P
   }
 }
 
-/** Puts the recipes and tags of the form on the meal, in place of those it has. */
-async function setChoices(query: Query, mealId: number, { recipes, tagged }: MealText, statuses: RecipeStatus[]) {
-  const people = [...new Set([...tagged, ...recipes.flatMap(({ chefId }) => chefId ?? [])])];
+/** Everyone the form names, held in the order that lib/queries/accounts.ts does, so that two changes cannot block each other. */
+async function holdAccounts(query: Query, ids: number[]) {
+  await query("SELECT id FROM accounts WHERE id = ANY ($1) ORDER BY id FOR KEY SHARE", [ids]);
+}
+
+const namedOn = ({ recipes, tagged }: MealText) => [
+  ...new Set([...tagged, ...recipes.flatMap(({ chefId }) => chefId ?? [])]),
+];
+
+/** Puts the recipes and tags of the form on the meal, in place of those it has. Hold the accounts first. */
+async function setChoices(query: Query, mealId: number, meal: MealText, statuses: RecipeStatus[]) {
+  const { recipes, tagged } = meal;
+  const people = namedOn(meal);
   const known = await query(`SELECT id FROM accounts WHERE ${canBeChosen} AND id = ANY ($2)`, [mealId, people]);
   if (known.length < people.length) throw new MissingChoice("no such account");
 
   const recipeIds = recipes.map(({ recipeId }) => recipeId);
-  // Held until the end, so that none of them can be removed in between.
-  const found = await query("SELECT id FROM recipes WHERE id = ANY ($1) AND status = ANY ($2) ORDER BY id FOR KEY SHARE", [
+  // Held until the end, so that none of them can go to the trash in between.
+  const found = await query("SELECT id FROM recipes WHERE id = ANY ($1) AND status = ANY ($2) ORDER BY id FOR SHARE", [
     recipeIds,
     statuses,
   ]);
@@ -149,6 +159,7 @@ async function setChoices(query: Query, mealId: number, { recipes, tagged }: Mea
 /** Returns the new meal's number. */
 export function addMeal(meal: MealText, postedBy: number, statuses: RecipeStatus[]): Promise<number | Missing> {
   return unlessMissing(async (query) => {
+    await holdAccounts(query, [postedBy, ...namedOn(meal)]);
     const [added] = await query<{ id: number }>(
       "INSERT INTO meals (account_id, eaten_on, name) VALUES ($1, $2, $3) RETURNING id",
       [postedBy, meal.eatenOn, meal.name],
@@ -161,6 +172,7 @@ export function addMeal(meal: MealText, postedBy: number, statuses: RecipeStatus
 
 export function changeMeal(id: number, meal: MealText, statuses: RecipeStatus[]): Promise<"changed" | "gone" | Missing> {
   return unlessMissing(async (query) => {
+    await holdAccounts(query, namedOn(meal));
     const changed = await query("UPDATE meals SET eaten_on = $2, name = $3 WHERE id = $1 RETURNING id", [
       id,
       meal.eatenOn,

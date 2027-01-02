@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import form from "../../../../sign-in/sign-in.module.css";
 import styles from "./comments.module.css";
-import type { WriteAction, WriteState } from "./writing.ts";
+import type { CommentPlace, WriteAction, WriteState } from "./writing.ts";
 
 type FieldProps = { id: string; label: string; state: WriteState; text?: string };
 
@@ -30,10 +30,7 @@ function TextField({ id, label, state, text }: FieldProps) {
   );
 }
 
-/** `about` is the hidden field that says what the comment is on. */
-type NewProps = { write: WriteAction; about: { name: "recipeId" | "mealId"; value: number } };
-
-export function NewComment({ write, about }: NewProps) {
+export function NewComment({ write, about }: { write: WriteAction; about: CommentPlace }) {
   const [state, action, isPending] = useActionState(write, {});
   return (
     <form action={action} className={`${form.form} ${styles.form}`}>

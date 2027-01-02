@@ -4,7 +4,7 @@ import { createPerson, createRecipe, db, insert, putInTrash, unique } from "../s
 import { submitForm } from "../support/forms.ts";
 import { request } from "../support/http.ts";
 import { alertIn } from "../support/links.ts";
-import { createMeal, createMealPhoto, mealFileNameOf } from "../support/meals.ts";
+import { createMeal, mealFileNameOf } from "../support/meals.ts";
 import { filesKept, openPhoto, upload } from "../support/photos.ts";
 import { jpeg } from "../support/pictures.ts";
 import { pageIn, problemsIn, readPage, typedIn } from "../support/recipe-form.ts";
@@ -34,7 +34,7 @@ const mealPhotos = (html: string) => [...html.matchAll(/src="\/photos\/meals\/(\
 
 test.each(["member", "contributor", "admin"] as const)("a %s posts a meal, and others see all of it", async (role) => {
   const { account, headers } = role === "admin" ? await adminWithSecondStep() : await signInAs(role);
-  const [chef, guest, reader] = [await createAccount(), await createAccount(), await signInAs("member")];
+  const [chef, cousin, reader] = [await createAccount(), await createAccount(), await signInAs("member")];
   const [rice, bread] = [await createRecipe({ title: unique("Rice") }), await createRecipe({ title: unique("Bread") })];
   const name = unique("Eid lunch");
 
@@ -45,7 +45,7 @@ test.each(["member", "contributor", "admin"] as const)("a %s posts a meal, and o
       "chef-0": String(chef.id),
       "recipe-1": String(bread.id),
       "chef-1": "",
-      [`tag-${guest.id}`]: "on",
+      [`tag-${cousin.id}`]: "on",
       [`tag-${account.id}`]: "on",
     },
     headers,
@@ -58,12 +58,12 @@ test.each(["member", "contributor", "admin"] as const)("a %s posts a meal, and o
   expect(section(html, "What we ate")).toBe(` What we ate ${rice.title} Chef: ${chef.display_name} ${bread.title} `);
   expect(html).toContain(`href="/recipes/${rice.id}"`);
   const there = section(html, "Who was there");
-  expect(there).toContain(guest.display_name);
+  expect(there).toContain(cousin.display_name);
   expect(there).toContain(account.display_name);
   expect(there).not.toContain(chef.display_name);
 
   const list = await readPage("/meals", reader.headers);
-  for (const text of [name, rice.title, bread.title, guest.display_name]) expect(list).toContain(text);
+  for (const text of [name, rice.title, bread.title, cousin.display_name]) expect(list).toContain(text);
 });
 
 test("only the day is needed, and without a name it is the heading", async () => {
@@ -107,7 +107,7 @@ test.each([
   ["a day that does not exist", { eatenOn: "2026-02-30" }, { eatenOn: "Choose the day of the meal." }],
   ["something other than a day", { eatenOn: "'; --" }, { eatenOn: "Choose the day of the meal." }],
   ["a day that is still to come", { eatenOn: "2999-01-01" }, { eatenOn: "Choose a day that is not in the future." }],
-  ["a day too long ago", { eatenOn: "0001-01-01" }, { eatenOn: "Choose a day after 1900." }],
+  ["a day too long ago", { eatenOn: "0001-01-01" }, { eatenOn: "Choose a day in 1900 or later." }],
   ["a name that is too long", { name: "m".repeat(101) }, { name: "Use at most 100 characters." }],
   ["a recipe that is not a number", { "recipe-0": "abc" }, { "recipe-0": "Choose a recipe from the list." }],
   ["a chef who is not a number", { "recipe-0": "6", "chef-0": "abc" }, { "recipe-0": "Choose someone from the list." }],
@@ -231,6 +231,7 @@ test("a recipe in the trash leaves its meals, and is back after it is restored",
     expect(html, address).toContain(kept.title);
     expect(html, address).not.toContain(deleted.title);
   }
+  expect(await readPage("/meals/new", headers)).not.toContain(deleted.title);
   // A change in the meantime does not take it off.
   expect((await edit(meal, { "recipe-0": String(kept.id) }, headers)).status).toBe(303);
   await db.query("UPDATE recipes SET deleted_at = NULL, deleted_by = NULL WHERE id = $1", [deleted.id]);
@@ -238,6 +239,24 @@ test("a recipe in the trash leaves its meals, and is back after it is restored",
   const html = await readPage(`/meals/${meal.id}`, headers);
   expect(html).toContain(kept.title);
   expect(html).toContain(deleted.title);
+});
+
+test("a meal that has too many recipes after one is restored says so, and loses none", async () => {
+  const { account, headers } = await signInAs("member");
+  const recipes = [];
+  for (let count = 0; count < 21; count++) recipes.push(await createRecipe());
+  const meal = await createMeal({ account_id: account.id, recipes });
+  const fields = Object.fromEntries(recipes.map(({ id }, line) => [`recipe-${line}`, String(id)]));
+
+  const html = await (await edit(meal, fields, headers)).text();
+
+  expect(problemsIn(html)).toEqual({ "recipe-20": "A meal can have 20 recipes. Choose “None” for the others." });
+  const last = recipes[20]!;
+  expect(await readPage(`/meals/${meal.id}`, headers)).toContain(last.title);
+  expect((await edit(meal, { ...fields, "recipe-0": "" }, headers)).status).toBe(303);
+  const saved = await readPage(`/meals/${meal.id}`, headers);
+  expect(saved).toContain(last.title);
+  expect(saved).not.toContain(recipes[0]!.title);
 });
 
 test("a deleted meal goes with its photos, their files and its comments", async () => {
@@ -260,9 +279,9 @@ test("a deleted meal goes with its photos, their files and its comments", async 
 test("photos are kept in the order they were added, up to 10, and one can be removed", async () => {
   const { account, headers } = await signInAs("member");
   const meal = await createMeal({ account_id: account.id });
-  for (let count = 0; count < 8; count++) await createMealPhoto(meal);
   const file = await jpeg(60, 80);
   const send = () => upload(`/meals/${meal.id}/photos/upload`, file, headers);
+  for (let count = 0; count < 8; count++) await send();
 
   // Together, so that two of them want the last place.
   const answers = await Promise.all([send(), send(), send()]);
@@ -327,16 +346,17 @@ test("another member reads a meal without any way to change it", async () => {
   expect(html).not.toContain(`/meals/${meal.id}/photos`);
 });
 
-test("someone signed out while filling in the form keeps what they typed", async () => {
-  const { headers } = await signInAs("member");
+test("nothing is posted by someone who was signed out while filling in the form", async () => {
+  const { account, headers } = await signInAs("member");
 
   const answer = await submitForm("/meals/new", "Post meal", { eatenOn: "2026-01-02", name: "Sample meal" }, {
     headers,
     changeHeaders: { Cookie: "" },
   });
 
-  // Without scripts the page that comes back is the one visitors get, and nothing is saved.
+  // Without scripts the page that comes back is the one visitors get.
   expect(answer.status).toBe(404);
+  expect((await db.query("SELECT FROM meals WHERE account_id = $1", [account.id])).rowCount).toBe(0);
 });
 
 test("comments on a meal are read, changed and deleted like those on a recipe, and stay apart from them", async () => {

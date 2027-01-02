@@ -26,3 +26,6 @@ export function takeTurn(accountId: number) {
 
 export type WriteAction = (previous: WriteState, formData: FormData) => Promise<WriteState>;
 export type RemoveAction = (previous: RemoveState, formData: FormData) => Promise<RemoveState>;
+
+/** What a new comment is on, as the hidden field that says so. */
+export type CommentPlace = { name: "recipeId" | "mealId"; value: number };

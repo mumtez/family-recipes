@@ -16,8 +16,8 @@ export type MealAction = (previous: MealFormState, formData: FormData) => Promis
 export function withAnotherLine(formData: FormData): MealFormState | undefined {
   if (!formData.has("another")) return undefined;
   const typed = readTypedMeal(formData);
-  const recipes = [...typed.recipes, { recipe: "", chef: "" }].slice(0, RECIPES_PER_MEAL);
-  return { typed: { ...typed, recipes }, problems: {} };
+  if (typed.recipes.length >= RECIPES_PER_MEAL) return { typed, problems: {} };
+  return { typed: { ...typed, recipes: [...typed.recipes, { recipe: "", chef: "" }] }, problems: {} };
 }
 
 const refusals = {

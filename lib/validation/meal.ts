@@ -22,7 +22,8 @@ export type MealProblems = { eatenOn?: string; name?: string; tagged?: string; r
 export function readTypedMeal(formData: FormData): TypedMeal {
   const fields = Object.fromEntries(formData);
   const text = (name: string) => (typeof fields[name] === "string" ? fields[name] : "");
-  const lines = Array.from({ length: RECIPES_PER_MEAL }, (_, line) => line).filter((line) => `recipe-${line}` in fields);
+  // More than a meal can have, because one that comes back from the trash can be too many.
+  const lines = Array.from({ length: 5 * RECIPES_PER_MEAL }, (_, line) => line).filter((line) => `recipe-${line}` in fields);
   return {
     eatenOn: text("eatenOn"),
     name: text("name"),
@@ -38,7 +39,7 @@ const fields = z.object({
   eatenOn: z
     .string()
     .pipe(z.iso.date("Choose the day of the meal."))
-    .refine((day) => day >= "1900-01-01", "Choose a day after 1900.")
+    .refine((day) => day >= "1900-01-01", "Choose a day in 1900 or later.")
     .refine((day) => day <= today(), "Choose a day that is not in the future."),
   name: short(100).transform(orNull),
 });
@@ -59,6 +60,7 @@ export function checkMeal(typed: TypedMeal): { meal: MealText } | { problems: Me
     if (recipeId === undefined) return unknownRecipe;
     if (chefId === undefined) return unknownAccount;
     if (recipes.some((other) => other.recipeId === recipeId)) return "This recipe is here twice. Choose another one.";
+    if (recipes.length === RECIPES_PER_MEAL) return `A meal can have ${RECIPES_PER_MEAL} recipes. Choose “None” for the others.`;
     recipes.push({ recipeId, chefId });
     return undefined;
   });

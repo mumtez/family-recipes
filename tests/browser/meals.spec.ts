@@ -182,7 +182,8 @@ test.describe("before scripts load", () => {
     await page.getByRole("button", { name: "Add another recipe" }).click();
     await expect(page.getByLabel("Recipe 1", { exact: true })).toHaveValue(String(first.id));
     await page.getByLabel("Recipe 2", { exact: true }).selectOption(String(second.id));
-    await page.getByRole("button", { name: "Post meal" }).click();
+    // Enter posts the meal. It does not press the button that adds a line.
+    await page.getByLabel("Name (optional)").press("Enter");
 
     await page.getByLabel("Add photos").setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
     await page.getByRole("button", { name: "Add photo", exact: true }).click();

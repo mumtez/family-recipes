@@ -52,6 +52,8 @@ export function MealForm({ action, recipes, accounts, typed: opened, mealId }: P
 
   return (
     <form ref={element} action={submit} autoComplete="off" className={form.form}>
+      {/* Before scripts load, Enter presses the first button of a form, which must not be the one that adds a line. */}
+      {!hasScripts && <button hidden />}
       <p className={page.quiet}>
         {mealId === undefined
           ? "Only the day is needed. You can add photos on the next page. Only people who are signed in can see meals."

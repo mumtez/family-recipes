@@ -3,6 +3,7 @@ import { headersOf, signInAs } from "../support/accounts.ts";
 import { addEarlierVersion, createPerson, createRecipe, db, insert, putInTrash, unique } from "../support/data.ts";
 import { submitForm } from "../support/forms.ts";
 import { request } from "../support/http.ts";
+import { createMeal } from "../support/meals.ts";
 import { uploadTo } from "../support/photos.ts";
 import { jpeg } from "../support/pictures.ts";
 import { adminWithSecondStep } from "../support/second-step.ts";
@@ -49,6 +50,12 @@ test.each(readers)("for a %s a deleted recipe is gone from every page", async (w
   if (who !== "visitor" && who !== "admin with only a password") {
     if (id !== undefined) await insertFavorite(id, recipe.id);
     if (id !== undefined) places.favorites = "/?favorites=yes";
+  }
+  if (who !== "visitor" && who !== "admin with only a password") {
+    // A day that no other test's meal is after, so that it is on the first page.
+    const meal = await createMeal({ account_id: account.id, eaten_on: "2099-01-01", recipes: [recipe] });
+    places.meal = `/meals/${meal.id}`;
+    places.meals = "/meals";
   }
   if (who === "admin") {
     await addEarlierVersion(recipe);
