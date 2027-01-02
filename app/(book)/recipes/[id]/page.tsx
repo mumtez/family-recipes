@@ -7,6 +7,7 @@ import { listRecipePhotos } from "#lib/queries/photos.ts";
 import { findRecipe } from "#lib/queries/recipes.ts";
 import { shownTitle } from "#lib/recipe-title.ts";
 import { currentViewer } from "#lib/session.ts";
+import { siteName } from "../../../site-name.ts";
 import { BookPage } from "../../book-page.tsx";
 import page from "../../book-page.module.css";
 import { CurrentLink } from "../../current-link.tsx";
@@ -18,6 +19,7 @@ import { Favorite } from "./favorite/favorite.tsx";
 import { AverageRating } from "./rating/average-rating.tsx";
 import { YourRating } from "./rating/your-rating.tsx";
 import styles from "./recipe.module.css";
+import { Share } from "./share/share.tsx";
 
 // Cached for one request, because the page and its title both need the recipe.
 const loadRecipe = cache(async (id: string) => {
@@ -26,7 +28,18 @@ const loadRecipe = cache(async (id: string) => {
 });
 
 export async function generateMetadata({ params }: PageProps<"/recipes/[id]">): Promise<Metadata> {
-  return { title: shownTitle(await loadRecipe((await params).id)) };
+  const recipe = await loadRecipe((await params).id);
+  const title = shownTitle(recipe);
+  // What a message shows below a shared link. Only published recipes can be shared.
+  if (recipe.status !== "published") return { title };
+  const description = recipe.description ? beginningOf(recipe.description) : `A recipe from ${recipe.personName}`;
+  return { title, description, openGraph: { title, description, siteName: siteName.full, type: "article" } };
+}
+
+/** The first lines of a text, as one short line. */
+function beginningOf(text: string): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  return line.length <= 160 ? line : `${line.slice(0, 160).replace(/\s?\S*$/, "")}…`;
 }
 
 /** "Serves 6. Prep 15 min, cook 50 min." with only the parts that are known. */
@@ -56,6 +69,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
         </CurrentLink>
       </p>
       <AverageRating recipeId={recipe.id} />
+      {recipe.status === "published" && <Share key={recipe.id} recipeId={recipe.id} title={recipe.title} />}
       <ChangeLinks recipe={recipe} hasPhotos={mainPhoto !== undefined} />
       {mainPhoto && <PhotoFigure photo={mainPhoto} name={recipe.title} />}
       {recipe.description && (
