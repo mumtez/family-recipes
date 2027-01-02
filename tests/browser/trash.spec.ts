@@ -24,7 +24,7 @@ test("a contributor deletes a recipe, and the admin restores it", async ({ page 
   await look(page, "1-delete");
   await page.getByRole("button", { name: "Delete recipe" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { name: "Our family’s recipes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Our Aburustum family recipes" })).toBeVisible();
   await expect(page.getByText(recipe.title)).toHaveCount(0);
 
   await page.context().clearCookies();

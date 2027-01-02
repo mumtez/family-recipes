@@ -8,6 +8,7 @@
   --leaf: #3f6b2f;
   --rule: #dfe5db;
   --bar-height: 3.75rem;
+  --footer-height: 0rem;
 }
 
 *,
@@ -66,7 +67,7 @@ a {
 /* The white sheet every page sits on. */
 .book {
   max-width: 73.75rem;
-  min-height: calc(100vh - var(--bar-height));
+  min-height: calc(100vh - var(--bar-height) - var(--footer-height));
   margin: 0 auto;
   background: var(--paper);
 }

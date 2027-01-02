@@ -39,3 +39,6 @@ The contributor who runs the site and invites the others.
 **Catalog**:
 The browsable collection of all recipes, from every person.
 _Avoid_: Index, library
+
+**Feature request**:
+Something a person with an account would like the site to do. Only an admin can read it.

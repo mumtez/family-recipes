@@ -37,6 +37,11 @@ export default async function AccountsPage() {
         ))}
       </ul>
 
+      <h2>What people asked for</h2>
+      <Link href="/admin/feature-requests" prefetch={false} className={page.back}>
+        Feature requests
+      </Link>
+
       <h2>Your own account</h2>
       <Link href="/second-step" prefetch={false} className={page.back}>
         Sign-in security

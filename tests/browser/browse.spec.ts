@@ -39,8 +39,8 @@ test("a visitor goes from the contents to a recipe, to its person, and back", as
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(person.name);
   await expect(page.getByRole("main").getByRole("link", { name: recipe.title })).toBeVisible();
 
-  await (isWide(project.name) ? page.getByRole("link", { name: "Our family’s recipes" }) : back).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Our family’s recipes");
+  await (isWide(project.name) ? page.getByRole("link", { name: "Our Aburustum family recipes" }) : back).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Our Aburustum family recipes");
 });
 
 test("the contents keep their place when a recipe opens beside them", async ({ page }, { project }) => {

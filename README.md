@@ -2,7 +2,7 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** in progress. Anyone can browse and search the recipes by category and by person, the admin can sign in with a second step and invite family members, and contributors can add recipes and people, as drafts or published. Signed-in family members can comment, rate recipes and keep private favorites. Whoever entered a recipe can edit or delete it, add photos to it, and add a photo of its person if there is none. The admin can restore a deleted recipe for 30 days and any earlier version of a recipe, and can edit people.
+**Status:** in progress. Anyone can browse and search the recipes by category and by person, the admin can sign in with a second step and invite family members, and contributors can add recipes and people, as drafts or published. Signed-in family members can comment, rate recipes, keep private favorites and ask the admin for new features. Whoever entered a recipe can edit or delete it, add photos to it, and add a photo of its person if there is none. The admin can restore a deleted recipe for 30 days and any earlier version of a recipe, and can edit people.
 
 ## Run it on your computer
 

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { AccountControl } from "./account-control.tsx";
+import { SiteFooter } from "./site-footer.tsx";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Our family’s recipes", template: "%s · Our family’s recipes" },
+  title: { default: "Our Aburustum family recipes", template: "%s · Our Aburustum family recipes" },
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -16,6 +17,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <AccountControl />
         {children}
+        <SiteFooter />
       </body>
     </html>
   );
