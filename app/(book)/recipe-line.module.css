@@ -33,6 +33,19 @@
   line-height: 1.5;
 }
 
+.rating {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.star {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: var(--leaf);
+}
+
 .line:hover .titles,
 .line[aria-current] .titles {
   color: var(--leaf);

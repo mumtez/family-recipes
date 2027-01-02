@@ -11,7 +11,13 @@
   margin-top: 1rem;
 }
 
-.showAll {
+.changes {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+
+.change {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;

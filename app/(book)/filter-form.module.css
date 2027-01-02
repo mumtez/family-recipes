@@ -52,7 +52,9 @@
 
 .form .favorites {
   display: flex;
+  grid-column: auto;
   align-items: center;
+  align-self: end;
   gap: 0.625rem;
   min-height: 2.75rem;
   color: inherit;
