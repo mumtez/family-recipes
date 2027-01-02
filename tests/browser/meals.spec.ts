@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createAccount } from "../support/accounts.ts";
 import { becomeAdmin, expectAccessible, expectNoSidewaysScroll, signInBrowser, watchForProblems } from "../support/browser.ts";
-import { createPerson, createRecipe, unique } from "../support/data.ts";
+import { createPerson, createRecipe, db, unique } from "../support/data.ts";
 import { createMeal } from "../support/meals.ts";
 import { jpeg } from "../support/pictures.ts";
 
@@ -171,6 +171,33 @@ test("the tabs are for people who are signed in, beside the recipes and meals on
   await page.goto("/admin/accounts");
   await expect(tabs(page)).toHaveCount(0);
 });
+
+for (const role of ["admin", "member"] as const) {
+  test(`a long name leaves the way out and the tabs of ${role === "admin" ? "an admin" : "a member"} inside the bar`, async ({ page }) => {
+    const account = role === "admin" ? await becomeAdmin(page) : await signInBrowser(page, role);
+    await db.query("UPDATE accounts SET display_name = $1 WHERE id = $2", ["Sample name ".repeat(5).trim(), account.id]);
+    const bar = page.getByRole("banner");
+    const width = page.viewportSize()!.width;
+    for (const address of ["/", "/meals", role === "admin" ? "/admin/accounts" : "/request-a-feature"]) {
+      await page.goto(address);
+      for (const size of width < 900 ? [320, width] : [width]) {
+        await page.setViewportSize({ width: size, height: 844 });
+        await expectNoSidewaysScroll(page);
+        const room = (await bar.boundingBox())!;
+        const inside = [bar.getByRole("button", { name: "Sign out" }), ...(await bar.getByRole("link").all())];
+        for (const control of inside) {
+          const box = (await control.boundingBox())!;
+          const where = `${await control.innerText()} on ${address} at ${size}`;
+          expect(box.y, where).toBeGreaterThanOrEqual(room.y);
+          expect(box.y + box.height, where).toBeLessThanOrEqual(room.y + room.height);
+          expect(box.x, where).toBeGreaterThanOrEqual(room.x);
+          expect(box.x + box.width, where).toBeLessThanOrEqual(room.x + room.width);
+        }
+      }
+      await page.screenshot({ path: test.info().outputPath(`bar-${address.replaceAll("/", "-")}.png`) });
+    }
+  });
+}
 
 test.describe("before scripts load", () => {
   test.use({ javaScriptEnabled: false });

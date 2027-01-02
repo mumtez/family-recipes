@@ -1,6 +1,5 @@
 .bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem;
@@ -98,8 +97,15 @@
 /* With the tabs in a second row, what is above them stays clear of the edge of the screen. */
 @media (max-width: 899px) {
   .bar:has(> nav) {
+    flex-wrap: wrap;
     row-gap: 0;
     padding-top: calc(0.5rem + var(--safe-top));
+  }
+
+  /* A long name takes the room there is, and does not push the way out to a row of its own. */
+  .bar:has(> nav) form {
+    flex: 1 1 0;
+    justify-content: flex-end;
   }
 }
 
