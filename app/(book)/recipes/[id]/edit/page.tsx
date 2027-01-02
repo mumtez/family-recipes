@@ -36,6 +36,7 @@ function asTyped(recipe: Recipe): TypedRecipe {
     newStory: "",
     category: recipe.category ?? "",
     description: recipe.description ?? "",
+    links: recipe.links.join("\n"),
     servings: String(recipe.servings ?? ""),
     prepMinutes: String(recipe.prepMinutes ?? ""),
     cookMinutes: String(recipe.cookMinutes ?? ""),

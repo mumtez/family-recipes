@@ -2,6 +2,7 @@ import { z } from "zod";
 import { addressId } from "#lib/address-id.ts";
 import { categories } from "#lib/categories.ts";
 import type { RecipeText } from "#lib/queries/recipes.ts";
+import { linkLine, mostLinks, readLink } from "#lib/recipe-links.ts";
 import { rowId } from "#lib/validation/fields.ts";
 import { personFields } from "#lib/validation/person.ts";
 import { count, isSeen, long, oneLine, orNull, short } from "#lib/validation/text.ts";
@@ -17,6 +18,7 @@ export const recipeFields = [
   "newStory",
   "category",
   "description",
+  "links",
   "servings",
   "prepMinutes",
   "cookMinutes",
@@ -42,16 +44,17 @@ const LINES_MAX = 100;
 // is left alone: "1.5 cups", "1-2 onions", "1-inch piece".
 const listMark = /^(?:\s*(?:[\d٠-٩]{1,2}(?:[.)](?![\d٠-٩])|\s?[-–]\s+(?![\s\d٠-٩]))|•|[-–*]\s))+\s*/;
 
+const entriesIn = (text: string) =>
+  text
+    .split(/\r\n?|[\n\u2028\u2029]/)
+    .map((line) => oneLine(line).replace(listMark, ""))
+    .filter(isSeen);
+
 /** One entry on each line. `missing` is the problem when there are none, if there must be some. */
 const lines = (longest: number, missing: string | undefined) =>
   z
     .string()
-    .transform((text) =>
-      text
-        .split(/\r\n?|[\n\u2028\u2029]/)
-        .map((line) => oneLine(line).replace(listMark, ""))
-        .filter(isSeen),
-    )
+    .transform(entriesIn)
     .superRefine((entries, context) => {
       const tooLong = entries.findIndex((line) => line.length > longest);
       const problem =
@@ -61,6 +64,18 @@ const lines = (longest: number, missing: string | undefined) =>
           `Line ${tooLong + 1} is too long. Use at most ${count(longest)} characters in a line.`);
       if (problem) context.addIssue({ code: "custom", message: problem });
     });
+
+/** One link on each line, as readLink() reads them. */
+const links = z.string().transform((text, context) => {
+  const found = entriesIn(text).map(readLink);
+  const wrong = found.findIndex((link) => "problem" in link);
+  const problem =
+    found.length > mostLinks
+      ? `Use at most ${mostLinks} links.`
+      : found.flatMap((link) => ("problem" in link ? [`Line ${wrong + 1} ${link.problem}.`] : []))[0];
+  if (problem) context.addIssue({ code: "custom", message: problem });
+  return found.flatMap((link) => ("url" in link ? [linkLine(link)] : []));
+});
 
 /** A whole number, in European or Arabic digits, or nothing. */
 const wholeNumber = (least: number, most: number, problem: string) =>
@@ -81,6 +96,7 @@ const recipeForm = (status: RecipeText["status"]) =>
       .enum(["", ...categories], "Choose a category from the list.")
       .transform((category) => category || null),
     description: long(5_000),
+    links,
     servings: wholeNumber(1, 500, "Use a whole number from 1 to 500."),
     prepMinutes: minutes,
     cookMinutes: minutes,

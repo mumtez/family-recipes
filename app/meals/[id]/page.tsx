@@ -63,8 +63,12 @@ export default async function OneMealPage({ params }: PageProps<"/meals/[id]">) 
                 <Link href={`/recipes/${recipe.id}`} prefetch={false} className={styles.link}>
                   <span dir="auto">{shownTitle(recipe)}</span>
                 </Link>
+                {/* Two people's versions of a dish can have the same title. */}
+                <span className={styles.detail}>
+                  From <bdi>{recipe.personName}</bdi>
+                </span>
                 {recipe.chefName && (
-                  <span className={styles.chef}>
+                  <span className={styles.detail}>
                     Chef: <bdi>{recipe.chefName}</bdi>
                   </span>
                 )}

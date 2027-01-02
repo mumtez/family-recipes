@@ -19,6 +19,7 @@ export function FilterForm({ people, hasFavorites }: { people: PersonName[]; has
   const search = useRef<HTMLInputElement>(null);
   const person = useRef<HTMLSelectElement>(null);
   const category = useRef<HTMLSelectElement>(null);
+  const sort = useRef<HTMLSelectElement>(null);
   const favorites = useRef<HTMLInputElement>(null);
 
   // Going back, or showing all recipes, changes the address without the form.
@@ -30,6 +31,7 @@ export function FilterForm({ people, hasFavorites }: { people: PersonName[]; has
     if (search.current) search.current.value = filters.q ?? "";
     if (person.current) person.current.value = String(filters.person ?? "");
     if (category.current) category.current.value = filters.category ?? "";
+    if (sort.current) sort.current.value = filters.sort ?? "";
     if (favorites.current) favorites.current.checked = filters.favorites === "yes";
   }, [query, filters]);
 
@@ -88,6 +90,19 @@ export function FilterForm({ people, hasFavorites }: { people: PersonName[]; has
           {categories.map((name) => (
             <option key={name}>{name}</option>
           ))}
+        </select>
+      </div>
+      <div>
+        <label htmlFor="filter-sort">Sort by</label>
+        <select
+          ref={sort}
+          id="filter-sort"
+          name="sort"
+          defaultValue={filters.sort}
+          onChange={(event) => event.currentTarget.form?.requestSubmit()}
+        >
+          <option value="">Category</option>
+          <option value="rating">Highest rated</option>
         </select>
       </div>
       {hasFavorites && (

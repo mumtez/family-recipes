@@ -44,6 +44,7 @@ type RecipeValues = {
   ingredients?: string[];
   steps?: string[];
   notes?: string | null;
+  links?: string[];
   status?: "draft" | "published";
   entered_by?: number;
 };

@@ -29,6 +29,7 @@ export type MealRecipe = {
   id: number;
   title: string;
   status: RecipeStatus;
+  personName: string;
   chefId: number | null;
   chefName: string | null;
 };
@@ -36,9 +37,10 @@ export type MealRecipe = {
 /** In the order they were entered. Those in the trash are left out. */
 export function listMealRecipes(mealId: number, statuses: RecipeStatus[]): Promise<MealRecipe[]> {
   return query<MealRecipe>(
-    `SELECT recipes.id, title, status, chef_id AS "chefId", display_name AS "chefName"
+    `SELECT recipes.id, title, status, people.name AS "personName", chef_id AS "chefId", display_name AS "chefName"
        FROM meal_recipes
        JOIN recipes ON recipes.id = meal_recipes.recipe_id
+       JOIN people ON people.id = person_id
        LEFT JOIN accounts ON accounts.id = chef_id
       WHERE meal_id = $1 AND status = ANY ($2)
       ORDER BY position, recipes.id`,

@@ -35,7 +35,11 @@ const mealPhotos = (html: string) => [...html.matchAll(/src="\/photos\/meals\/(\
 test.each(["member", "contributor", "admin"] as const)("a %s posts a meal, and others see all of it", async (role) => {
   const { account, headers } = role === "admin" ? await adminWithSecondStep() : await signInAs(role);
   const [chef, cousin, reader] = [await createAccount(), await createAccount(), await signInAs("member")];
-  const [rice, bread] = [await createRecipe({ title: unique("Rice") }), await createRecipe({ title: unique("Bread") })];
+  const person = await createPerson();
+  const [rice, bread] = [
+    await createRecipe({ person_id: person.id, title: unique("Rice") }),
+    await createRecipe({ person_id: person.id, title: unique("Bread") }),
+  ];
   const name = unique("Eid lunch");
 
   const answer = await post(
@@ -55,7 +59,9 @@ test.each(["member", "contributor", "admin"] as const)("a %s posts a meal, and o
   expect(html).toMatch(new RegExp(`<h1[^>]*>${name}</h1>`));
   expect(words(html)).toContain("Friday, January 2, 2026");
   expect(words(html)).toContain(`Posted by ${account.display_name}`);
-  expect(section(html, "What we ate")).toBe(` What we ate ${rice.title} Chef: ${chef.display_name} ${bread.title} `);
+  expect(section(html, "What we ate")).toBe(
+    ` What we ate ${rice.title} From ${person.name} Chef: ${chef.display_name} ${bread.title} From ${person.name} `,
+  );
   expect(html).toContain(`href="/recipes/${rice.id}"`);
   const there = section(html, "Who was there");
   expect(there).toContain(cousin.display_name);

@@ -59,6 +59,7 @@
 }
 
 .detail {
+  display: block;
   color: var(--ink-soft);
   font-size: 1rem;
   overflow-wrap: anywhere;
@@ -98,12 +99,6 @@
 .tagged li {
   padding-block: 0.25rem;
   overflow-wrap: anywhere;
-}
-
-.chef {
-  display: block;
-  color: var(--ink-soft);
-  font-size: 1rem;
 }
 
 @media (min-width: 600px) {
