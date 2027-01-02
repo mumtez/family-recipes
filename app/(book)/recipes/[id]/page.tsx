@@ -18,6 +18,7 @@ import { DeleteRecipe } from "./delete/delete-recipe.tsx";
 import { Favorite } from "./favorite/favorite.tsx";
 import { AverageRating } from "./rating/average-rating.tsx";
 import { YourRating } from "./rating/your-rating.tsx";
+import { RecipeLinks } from "./recipe-links.tsx";
 import styles from "./recipe.module.css";
 import { Share } from "./share/share.tsx";
 
@@ -77,6 +78,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
           {recipe.description}
         </p>
       )}
+      <RecipeLinks lines={recipe.links} />
       {summary && <p className={page.quiet}>{summary}</p>}
 
       {/* A draft may not have these yet. */}

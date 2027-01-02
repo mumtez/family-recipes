@@ -136,6 +136,12 @@ export function RecipeForm({ action, people, typed, recipeId, version, status: o
         "Description or story (optional)",
         <textarea {...control("description")} dir="auto" rows={4} />,
       )}
+      {field(
+        "links",
+        "Links (optional)",
+        <textarea {...control("links", true)} dir="auto" rows={3} />,
+        "Such as a video of you making it. One on each line, with a name before it if you like: “Shaping the dough https://…”.",
+      )}
       <div className={styles.numbers}>
         {field("servings", "Serves", <input {...control("servings")} inputMode="numeric" />)}
         {field("prepMinutes", "Prep minutes", <input {...control("prepMinutes")} inputMode="numeric" />)}

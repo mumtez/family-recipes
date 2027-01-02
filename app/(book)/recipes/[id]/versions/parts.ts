@@ -8,6 +8,7 @@ export const partNames: Record<RecipePart, string> = {
   person: "who it is from",
   category: "category",
   description: "description",
+  links: "links",
   servings: "servings",
   prepMinutes: "prep minutes",
   cookMinutes: "cook minutes",

@@ -1,0 +1,37 @@
+.links {
+  max-width: 37rem;
+  margin-top: 0.75rem;
+}
+
+.links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.75rem;
+  max-width: 100%;
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+.site {
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+@media print {
+  .site {
+    display: none;
+  }
+
+  .link::after {
+    margin-inline-start: 0.5rem;
+    content: attr(href);
+  }
+}

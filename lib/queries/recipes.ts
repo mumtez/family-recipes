@@ -12,6 +12,8 @@ export type Recipe = {
   personName: string;
   category: Category | null;
   description: string | null;
+  /** One per line, as lib/recipe-links.ts reads them. */
+  links: string[];
   servings: number | null;
   prepMinutes: number | null;
   cookMinutes: number | null;
@@ -28,7 +30,7 @@ export type Recipe = {
 export async function findRecipe(id: number, statuses: RecipeStatus[]): Promise<Recipe | undefined> {
   const [recipe] = await query<Recipe>(
     `SELECT recipes.id, title, arabic_title AS "arabicTitle",
-            person_id AS "personId", people.name AS "personName", category, description,
+            person_id AS "personId", people.name AS "personName", category, description, links,
             servings, prep_minutes AS "prepMinutes", cook_minutes AS "cookMinutes",
             ingredients, steps, notes, status, entered_by AS "enteredBy", version
        FROM recipes
@@ -136,6 +138,8 @@ export type RecipeText = {
   from: { personId: number } | { newPerson: NewPerson };
   category: Category | null;
   description: string | null;
+  /** One per line, as lib/recipe-links.ts reads them. */
+  links: string[];
   servings: number | null;
   prepMinutes: number | null;
   cookMinutes: number | null;
@@ -152,7 +156,7 @@ export async function holdPerson(query: Query, id: number): Promise<boolean> {
 
 /** The columns with a recipe's text, in the order of `valuesOf`. */
 export const columns = `person_id, title, arabic_title, category, description, servings, prep_minutes, cook_minutes,
-  ingredients, steps, notes, status`;
+  ingredients, steps, notes, status, links`;
 
 export const valuesOf = (personId: number, recipe: Omit<RecipeText, "from">) => [
   personId,
@@ -167,6 +171,7 @@ export const valuesOf = (personId: number, recipe: Omit<RecipeText, "from">) => 
   recipe.steps,
   recipe.notes,
   recipe.status,
+  recipe.links,
 ];
 
 /** Adds a recipe, and its person if they are new: both or neither. */
@@ -177,7 +182,7 @@ export function addRecipe(recipe: RecipeText, enteredBy: number): Promise<number
     const personId = "personId" in from ? from.personId : await addPerson(from.newPerson, query);
     const [added] = await query<{ id: number }>(
       `INSERT INTO recipes (${columns}, entered_by, changed_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13) RETURNING id`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14) RETURNING id`,
       [...valuesOf(personId, recipe), enteredBy],
     );
     if (!added) throw new Error("The recipe was not added");

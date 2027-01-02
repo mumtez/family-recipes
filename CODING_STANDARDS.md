@@ -14,6 +14,7 @@ Names follow `GLOSSARY.md`. Add files of your own rather than growing shared one
 | Fields that several forms share, and the rules for a new account or password | `lib/validation/fields.ts`, `new-account.ts` |
 | The shared origin check, which `proxy.ts` runs on every change but photos, whose handlers call it | `lib/origin.ts` |
 | The recipe form, and what reads, checks and saves it for each page that uses it | `app/(book)/recipes/recipe-form.tsx`, `save-recipe.ts`, `lib/validation/recipe.ts` |
+| Reading a recipe's links, which are lines of text until `readLink()` has checked them | `lib/recipe-links.ts` |
 | Changing a recipe, its earlier versions, and restoring one | `lib/queries/recipe-versions.ts` |
 | Who is signed in (`currentViewer()`), and starting and ending sessions | `lib/session.ts` |
 | Checking an email and password | `lib/sign-in.ts` |
