@@ -18,12 +18,10 @@ async function check(page: Page, name: string) {
   await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
 }
 
-test("two people edit a recipe at once, and the admin restores the first text", async ({ page, browser }) => {
-  const problems = watchForProblems(page);
-  const author = await signInBrowser(page, "contributor");
+async function createSoup(enteredBy: number) {
   const person = await createPerson({ name: unique("Teta") });
-  const recipe = await createRecipe({
-    entered_by: author.id,
+  return createRecipe({
+    entered_by: enteredBy,
     person_id: person.id,
     title: unique("Lentil soup"),
     arabic_title: "شوربة عدس",
@@ -31,6 +29,14 @@ test("two people edit a recipe at once, and the admin restores the first text", 
     ingredients: ["1 cup red lentils", "كمشة بقدونس", "Salt"],
     steps: ["Rinse the lentils.", "Boil until soft."],
   });
+}
+
+const changedIngredients = "2 cups red lentils\nكمشة بقدونس\nSalt\nLemon";
+
+test("two people edit a recipe at once, and the second is warned before saving over the first", async ({ page, browser }) => {
+  const problems = watchForProblems(page);
+  const author = await signInBrowser(page, "contributor");
+  const recipe = await createSoup(author.id);
   await page.goto(`/recipes/${recipe.id}`);
   await page.getByRole("link", { name: "Edit this recipe" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Edit this recipe");
@@ -45,7 +51,7 @@ test("two people edit a recipe at once, and the admin restores the first text", 
   await press(adminPage, "Save changes");
   await expect(adminPage.getByText("Better the next day.")).toBeVisible();
 
-  await field(page, "Ingredients").fill("2 cups red lentils\nكمشة بقدونس\nSalt\nLemon");
+  await field(page, "Ingredients").fill(changedIngredients);
   await field(page, "Category").selectOption("Mains");
   await press(page, "Save changes");
 
@@ -53,7 +59,7 @@ test("two people edit a recipe at once, and the admin restores the first text", 
   await expect(warning).toBeFocused();
   // By the reader's own clock.
   await expect(warning).not.toContainText("UTC");
-  await expect(field(page, "Ingredients")).toHaveValue("2 cups red lentils\nكمشة بقدونس\nSalt\nLemon");
+  await expect(field(page, "Ingredients")).toHaveValue(changedIngredients);
   await expect(field(page, "Category")).toHaveValue("Mains");
   await check(page, "changed-meanwhile");
   const [current] = await Promise.all([
@@ -66,27 +72,46 @@ test("two people edit a recipe at once, and the admin restores the first text", 
   await expect(page.getByRole("main").getByText("Lemon")).toBeVisible();
   await expect(page.getByText("Better the next day.")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Earlier versions" })).toHaveCount(0);
+  await context.close();
+  expect(problems).toEqual([]);
+});
 
-  await adminPage.goto(`/recipes/${recipe.id}`);
-  await adminPage.getByRole("link", { name: "Earlier versions" }).click();
-  await expect(adminPage.getByRole("main").getByRole("listitem")).toHaveCount(3);
-  await check(adminPage, "versions");
-  await adminPage.getByRole("link", { name: "Version 1", exact: true }).click();
-  await expect(adminPage.getByRole("heading", { level: 1 })).toHaveText("Version 1");
-  await expect(adminPage.locator("mark")).toHaveText([
+test("the admin restores the first text of a recipe that was changed twice", async ({ page }) => {
+  const problems = watchForProblems(page);
+  const admin = await becomeAdmin(page);
+  const recipe = await createSoup(admin.id);
+  await page.goto(`/recipes/${recipe.id}`);
+  await page.getByRole("link", { name: "Edit this recipe" }).click();
+  await field(page, "Notes").fill("Better the next day.");
+  await press(page, "Save changes");
+  await expect(page.getByText("Better the next day.")).toBeVisible();
+  await page.getByRole("link", { name: "Edit this recipe" }).click();
+  await field(page, "Notes").fill("");
+  await expect(field(page, "Notes")).toHaveValue("");
+  await field(page, "Ingredients").fill(changedIngredients);
+  await field(page, "Category").selectOption("Mains");
+  await press(page, "Save changes");
+  await expect(page.getByRole("main").getByText("Lemon")).toBeVisible();
+  await expect(page.getByText("Better the next day.")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Earlier versions" }).click();
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
+  await check(page, "versions");
+  await page.getByRole("link", { name: "Version 1", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Version 1");
+  await expect(page.locator("mark")).toHaveText([
     "Soups",
     "Mains",
     "1 cup red lentils",
     "2 cups red lentils",
     "Lemon",
   ]);
-  await adminPage.getByText("Everything that is the same").click();
-  await check(adminPage, "version");
-  await press(adminPage, "Restore this version");
-  await expect(adminPage.getByRole("heading", { level: 1 })).toHaveText(recipe.title);
-  await expect(adminPage.getByRole("main").getByText("1 cup red lentils")).toBeVisible();
-  await expect(adminPage.getByRole("main").getByText("Lemon")).toHaveCount(0);
-  await context.close();
+  await page.getByText("Everything that is the same").click();
+  await check(page, "version");
+  await press(page, "Restore this version");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(recipe.title);
+  await expect(page.getByRole("main").getByText("1 cup red lentils")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Lemon")).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 
