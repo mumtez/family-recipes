@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectAccessible, expectNoSidewaysScroll, watchForProblems } from "../support/browser.ts";
 import { createRecipe } from "../support/data.ts";
 
-test("a recipe page loads its scripts, styles and Arabic font under the strict policy", async ({ page }) => {
+test("a recipe page loads its scripts, styles and Arabic font under the strict policy", async ({ page }, { project }) => {
   const problems = watchForProblems(page);
 
   const response = await page.goto("/recipes/1");
@@ -11,7 +11,9 @@ test("a recipe page loads its scripts, styles and Arabic font under the strict p
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mujadara");
   await expect(page.getByRole("main").getByText("مجدرة")).toHaveCSS("direction", "rtl");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(233, 237, 230)");
+  // Gray-green beside the white sheet, where there is room beside it.
+  const body = project.name === "phone" ? "rgb(253, 254, 252)" : "rgb(233, 237, 230)";
+  await expect(page.locator("body")).toHaveCSS("background-color", body);
   const fonts = await page.evaluate(() =>
     [...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family),
   );

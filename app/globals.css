@@ -7,7 +7,10 @@
   --ink-soft: #48564c;
   --leaf: #3f6b2f;
   --rule: #dfe5db;
-  --bar-height: 3.75rem;
+  /* What a phone's notch, rounded corners and home indicator cover. Zero everywhere else. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --bar-height: calc(3.75rem + var(--safe-top));
   --footer-height: 0rem;
 }
 
@@ -19,7 +22,8 @@
 
 body {
   margin: 0;
-  background: var(--backdrop);
+  padding: 0 env(safe-area-inset-right, 0px) var(--safe-bottom) env(safe-area-inset-left, 0px);
+  background: var(--paper);
   color: var(--ink);
   font: 1.125rem/1.6 "Source Serif 4", Amiri, Georgia, serif;
   overflow-wrap: break-word;
@@ -67,7 +71,14 @@ a {
 /* The white sheet every page sits on. */
 .book {
   max-width: 73.75rem;
-  min-height: calc(100vh - var(--bar-height) - var(--footer-height));
+  min-height: calc(100vh - var(--bar-height) - var(--footer-height) - var(--safe-bottom));
   margin: 0 auto;
   background: var(--paper);
+}
+
+/* Phones have no room beside the sheet, and iPhones color the strip behind the clock like the body. */
+@media (min-width: 900px) {
+  body {
+    background: var(--backdrop);
+  }
 }

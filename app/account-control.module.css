@@ -6,7 +6,7 @@
   max-width: 73.75rem;
   height: var(--bar-height);
   margin: 0 auto;
-  padding: 0 1.375rem;
+  padding: var(--safe-top) 1.375rem 0;
   border-bottom: 1px solid var(--rule);
   background: var(--paper);
 }
@@ -101,7 +101,7 @@
     z-index: 1;
     top: 0;
     gap: 1.25rem;
-    padding: 0 2rem;
+    padding: var(--safe-top) 2rem 0;
   }
 
   :global(html) {

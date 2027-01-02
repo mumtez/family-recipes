@@ -53,6 +53,12 @@ A new volume gets the right owner by itself. If you mount a folder of the server
 
 The `app` container may use 1500 MB of memory, which two large photos at once can need. The decoder for iPhone photos often gets security fixes, so rebuild the image at least once a month with `docker compose build --pull --no-cache app`.
 
+## On a phone's home screen
+
+On an iPhone, open the site in Safari, choose **Share**, then **Add to Home Screen**. It gets an icon named Recipes and opens without browser buttons. That copy keeps its own sign-in, apart from Safari's. It needs a connection, because nothing is stored for offline use.
+
+The icon is drawn in `app/app-icon/app-icon.svg`. After a change, export it again as PNG without transparency: 180 pixels for `app/apple-icon.png`, and 192 and 512 for the two beside the drawing.
+
 ## Put it on a server
 
 The site speaks plain HTTP and listens only on the server itself, so it needs a reverse proxy that people reach over HTTPS. The proxy must:
