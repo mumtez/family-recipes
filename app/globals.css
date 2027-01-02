@@ -76,6 +76,13 @@ a {
   background: var(--paper);
 }
 
+/* Opened from a home screen, the site moves like an app: nothing bounces at the ends of a page. */
+@media (display-mode: standalone) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
 /* Phones have no room beside the sheet, and iPhones color the strip behind the clock like the body. */
 @media (min-width: 900px) {
   body {

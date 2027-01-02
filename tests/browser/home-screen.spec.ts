@@ -77,6 +77,38 @@ test("nothing is under the notch or the home indicator", async ({ page }, { proj
   }
 });
 
+test("only the app on a home screen does not bounce, on a short and a long page", async ({ page }) => {
+  const short = await createRecipe({ ingredients: ["Salt"], steps: ["Stir."] });
+  const long = await createRecipe({ steps: Array.from({ length: 60 }, (_, index) => `Stir ${index + 1} times.`) });
+  const pastTheEnds = () =>
+    page.evaluate(() =>
+      [document.documentElement, document.querySelector("[aria-label=Contents]")!].map(
+        (scroller) => getComputedStyle(scroller).overscrollBehaviorY,
+      ),
+    );
+  // A test cannot open the site from a home screen, so this makes the rules for that count here too.
+  const applyHomeScreenRules = () =>
+    page.evaluate(() => {
+      for (const sheet of document.styleSheets) {
+        for (const rule of sheet.cssRules) {
+          if (rule instanceof CSSMediaRule && rule.conditionText === "(display-mode: standalone)") rule.media.mediaText = "all";
+        }
+      }
+    });
+
+  for (const recipe of [short, long]) {
+    await page.goto(`/recipes/${recipe.id}`);
+    await page.waitForLoadState("networkidle");
+    expect(await pastTheEnds()).toEqual(["auto", "auto"]);
+    await applyHomeScreenRules();
+    expect(await pastTheEnds()).toEqual(["none", "none"]);
+    // The page still scrolls to its end.
+    await page.mouse.move(page.viewportSize()!.width - 100, 400);
+    await page.mouse.wheel(0, 20_000);
+    await expect(page.getByRole("heading", { name: "Comments" })).toBeInViewport();
+  }
+});
+
 test("a page that fails has a way back", async ({ page }) => {
   await page.goto(`${await siteWithBroken("recipes")}/recipes/1`);
 
