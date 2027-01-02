@@ -46,5 +46,5 @@ function contentSecurityPolicy(nonce: string): string {
 // So photos, the only large ones, go around it: their handlers check the origin themselves, and
 // next.config.ts gives them a policy. Leave nothing else out.
 export const config = {
-  matcher: "/((?!_next/static/|recipes/[^/]+/photos/upload$|people/[^/]+/photo/upload$).*)",
+  matcher: "/((?!_next/static/|recipes/[^/]+/photos/upload$|people/[^/]+/photo/upload$|meals/[^/]+/photos/upload$).*)",
 };

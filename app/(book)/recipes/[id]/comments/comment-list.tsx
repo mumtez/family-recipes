@@ -3,10 +3,10 @@
 import { useActionState, useEffect, useRef } from "react";
 import form from "../../../../sign-in/sign-in.module.css";
 import page from "../../../book-page.module.css";
-import { removeComment } from "./actions.ts";
 import { CommentDate } from "./comment-date.tsx";
 import styles from "./comments.module.css";
 import { EditComment } from "./forms.tsx";
+import type { RemoveAction, WriteAction } from "./writing.ts";
 
 export type ShownComment = {
   id: number;
@@ -18,9 +18,11 @@ export type ShownComment = {
   canDelete: boolean;
 };
 
-export function CommentList({ comments }: { comments: ShownComment[] }) {
+type Props = { comments: ShownComment[]; change: WriteAction; remove: RemoveAction };
+
+export function CommentList({ comments, change, remove: removeAction }: Props) {
   // One for the whole list, because the answer has to outlive the comment it is about.
-  const [state, remove, isPending] = useActionState(removeComment, {});
+  const [state, remove, isPending] = useActionState(removeAction, {});
   const answer = useRef<HTMLParagraphElement>(null);
 
   // The button that was pressed is gone, and the keyboard would start again at the top of the page.
@@ -43,7 +45,7 @@ export function CommentList({ comments }: { comments: ShownComment[] }) {
             </p>
             {comment.canDelete && (
               <div className={styles.choices}>
-                {comment.canEdit && <EditComment id={comment.id} text={comment.text} />}
+                {comment.canEdit && <EditComment change={change} id={comment.id} text={comment.text} />}
                 {/* Opening this is the first step and the button inside the second, with or without scripts. */}
                 <details name={`comment-${comment.id}`}>
                   <summary>Delete</summary>

@@ -121,6 +121,19 @@ export function canDeleteComment(viewer: Viewer | undefined, authorId: number): 
   return canEditComment(viewer, authorId) || canAdminister(viewer);
 }
 
+/**
+ * Seeing meals, posting one, and reading and writing the comments on it. They have photos, names
+ * and days of the family, so a visitor is not even told that there are any.
+ */
+export function canSeeMeals(viewer: Viewer | undefined): viewer is Viewer {
+  return viewer !== undefined && !mustSetUpSecondStep(viewer);
+}
+
+/** Changing and deleting a meal, and adding and removing its photos: whoever posted it, and the admin. */
+export function canChangeMeal(viewer: Viewer | undefined, meal: { postedBy: number }): viewer is Viewer {
+  return canSeeMeals(viewer) && (viewer.id === meal.postedBy || canAdminister(viewer));
+}
+
 /** Inviting people, and changing, disabling or resetting accounts. */
 export function canManageAccounts(viewer: Viewer | undefined): boolean {
   return canAdminister(viewer);

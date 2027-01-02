@@ -4,30 +4,9 @@ import { refresh } from "next/cache";
 import { notFound } from "next/navigation";
 import { canComment, canDeleteComment, canEditComment, visibleRecipeStatuses } from "#lib/permissions.ts";
 import { addComment, deleteComment, editComment, findCommentAuthor } from "#lib/queries/comments.ts";
-import { takeAttempt } from "#lib/rate-limit.ts";
 import { currentViewer } from "#lib/session.ts";
 import { commentChoice, commentText, recipeChoice } from "#lib/validation/comment.ts";
-
-/** `text` is what was typed, given back only when it was not saved. */
-export type WriteState = { text?: string; problem?: string | undefined; done?: string };
-export type RemoveState = { problem?: string; done?: string };
-
-const problems = {
-  // Not a 404: a session can end while someone writes, and the open page still has their words.
-  // It is the same for every recipe and comment, so it gives nothing away.
-  signedOut: "You are signed out. Copy what you wrote, sign in and send it again.",
-  slowed: "That is a lot of comments at once. Wait 10 minutes, then try again.",
-};
-
-function typedText(formData: FormData): string {
-  const typed = formData.get("text");
-  return typeof typed === "string" ? typed : "";
-}
-
-/** Plenty for a lively chat. Edits count too, or they would be a way around it. */
-function takeTurn(accountId: number) {
-  return takeAttempt([{ key: `comments of ${accountId}`, attempts: 30, minutes: 10 }]);
-}
+import { problems, takeTurn, typedText, type RemoveState, type WriteState } from "./writing.ts";
 
 export async function writeComment(_previous: WriteState, formData: FormData): Promise<WriteState> {
   const viewer = await currentViewer();
@@ -66,7 +45,7 @@ export async function changeComment(_previous: WriteState, formData: FormData): 
 
 export async function removeComment(_previous: RemoveState, formData: FormData): Promise<RemoveState> {
   const viewer = await currentViewer();
-  if (!canComment(viewer)) return { problem: "You are signed out. Sign in and try again." };
+  if (!canComment(viewer)) return { problem: problems.signedOutBefore };
 
   const { commentId } = commentChoice.safeParse(Object.fromEntries(formData)).data ?? notFound();
   const authorId = (await findCommentAuthor(commentId)) ?? notFound();

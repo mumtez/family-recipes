@@ -40,7 +40,7 @@ export async function photosOn(path: string, headers: Headers = {}) {
   }));
 }
 
-export async function openPhoto(id: number | undefined, size: number | string = 960, headers: Headers = {}) {
+export async function openPhoto(id: number | string | undefined, size: number | string = 960, headers: Headers = {}) {
   const response = await request(`/photos/${id}/${size}`, { headers });
   return { status: response.status, headers: response.headers, file: Buffer.from(await response.arrayBuffer()) };
 }

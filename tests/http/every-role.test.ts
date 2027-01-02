@@ -9,6 +9,7 @@ import { createAccount, sessionCookie, signInAs, testPassword } from "../support
 import { addEarlierVersion, createPerson, createRecipe, db, insert, putInTrash, unique } from "../support/data.ts";
 import { openForm, sendForm } from "../support/forms.ts";
 import { request } from "../support/http.ts";
+import { createMeal, createMealPhoto } from "../support/meals.ts";
 import { upload, uploadTo } from "../support/photos.ts";
 import { jpeg } from "../support/pictures.ts";
 import { adminWithSecondStep, codeFor, givePassword, startSetUp } from "../support/second-step.ts";
@@ -45,10 +46,11 @@ beforeAll(async () => {
   } satisfies Record<Role, Sender>);
 }, 60_000);
 
-const made = { recipes: [] as number[], people: [] as number[], accounts: [] as number[], requests: [] as number[] };
+const made = { recipes: [] as number[], people: [] as number[], accounts: [] as number[], requests: [] as number[], meals: [] as number[] };
 
 // There are hundreds of scenes, and the contents that other tests read would grow by all of them.
 afterEach(async () => {
+  await db.query("DELETE FROM meals WHERE id = ANY ($1)", [made.meals]);
   await db.query("DELETE FROM recipes WHERE id = ANY ($1) OR person_id = ANY ($2)", [made.recipes, made.people]);
   await db.query("DELETE FROM people WHERE id = ANY ($1)", [made.people]);
   await db.query("DELETE FROM accounts WHERE id = ANY ($1)", [made.accounts]);
@@ -71,6 +73,9 @@ async function setScene() {
   const [nobodysPerson, account] = [await createPerson(), await createAccount("member")];
   const featureRequest = await insert("feature_requests", { account_id: senders.member.id, text: unique("Sample request") });
   made.requests.push(featureRequest.id);
+  // Posted by the contributor too, with a comment by the member.
+  const meal = await createMeal({ account_id: by, name: unique("Sample meal"), recipes: [recipe] });
+  made.meals.push(meal.id);
   made.recipes.push(recipe.id, draft.id, deleted.id);
   made.people.push(person.id, draft.person_id, deleted.person_id, nobodysPerson.id);
   made.accounts.push(account.id);
@@ -85,6 +90,9 @@ async function setScene() {
     comment: await insert("comments", { recipe_id: recipe.id, account_id: senders.member.id, text: "Sample comment" }),
     account,
     featureRequest,
+    meal,
+    mealPhoto: await createMealPhoto(meal),
+    mealComment: await insert("meal_comments", { meal_id: meal.id, account_id: senders.member.id, text: "Sample comment" }),
   };
 }
 type Scene = Awaited<ReturnType<typeof setScene>>;
@@ -291,6 +299,59 @@ const actions: Record<string, Action> = {
     form: ({ featureRequest }) => ["/admin/feature-requests", "Delete request", { requestId: String(featureRequest.id) }],
     done: ({ featureRequest }) => isTrue("NOT EXISTS (SELECT FROM feature_requests WHERE id = $1)", [featureRequest.id]),
   },
+  "meals/new postMeal": {
+    may: family,
+    form: ({ meal }) => ["/meals/new", "Post meal", { eatenOn: "2020-01-01", name: `After ${meal.name}` }],
+    done: async ({ meal }, { id }) => {
+      const { rows } = await db.query<{ id: number }>("SELECT id FROM meals WHERE account_id = $1 AND name = $2", [
+        id,
+        `After ${meal.name}`,
+      ]);
+      made.meals.push(...rows.map((row) => row.id));
+      return rows.length === 1;
+    },
+  },
+  "meals/[id]/edit editMeal": {
+    may: contributorOrAdmin,
+    form: ({ meal }) => [`/meals/${meal.id}/edit`, "Save changes", { eatenOn: "2020-01-01", name: "Changed" }],
+    done: ({ meal }) => isTrue("SELECT name = 'Changed' FROM meals WHERE id = $1", [meal.id]),
+  },
+  "meals/[id]/edit removeMeal": {
+    may: contributorOrAdmin,
+    form: ({ meal }) => [`/meals/${meal.id}/edit`, "Delete for good"],
+    done: ({ meal }) => isTrue("NOT EXISTS (SELECT FROM meals WHERE id = $1)", [meal.id]),
+  },
+  "meals/[id]/photos removeMealPhoto": {
+    may: contributorOrAdmin,
+    form: ({ meal }) => [`/meals/${meal.id}/photos`, "Remove photo"],
+    done: ({ mealPhoto }) => isTrue("NOT EXISTS (SELECT FROM meal_photos WHERE id = $1)", [mealPhoto.id]),
+  },
+  "meals/[id]/photos/upload POST": {
+    may: contributorOrAdmin,
+    send: ({ meal }, { headers }) => sendPhoto(`/meals/${meal.id}/photos/upload`, headers),
+    done: ({ meal }) => isTrue("SELECT count(*) = 2 FROM meal_photos WHERE meal_id = $1", [meal.id]),
+  },
+  "meals/[id]/comments writeMealComment": {
+    may: family,
+    form: ({ meal }) => [`/meals/${meal.id}`, "Add comment", { text: "New comment" }],
+    done: ({ meal }, { id }) =>
+      isTrue("EXISTS (SELECT FROM meal_comments WHERE meal_id = $1 AND account_id = $2 AND text = 'New comment')", [
+        meal.id,
+        id,
+      ]),
+  },
+  "meals/[id]/comments changeMealComment": {
+    // Its writer, and not even the admin.
+    may: ["member"],
+    opener: "member",
+    form: ({ meal }) => [`/meals/${meal.id}`, "Save comment", { text: "Changed" }],
+    done: ({ mealComment }) => isTrue("SELECT text = 'Changed' FROM meal_comments WHERE id = $1", [mealComment.id]),
+  },
+  "meals/[id]/comments removeMealComment": {
+    may: ["member", "admin"],
+    form: ({ meal }) => [`/meals/${meal.id}`, "Delete comment"],
+    done: ({ mealComment }) => isTrue("NOT EXISTS (SELECT FROM meal_comments WHERE id = $1)", [mealComment.id]),
+  },
   "request-a-feature sendRequest": {
     may: family,
     form: ({ recipe }) => ["/request-a-feature", "Send request", { text: `For ${recipe.title}` }],
@@ -433,6 +494,12 @@ const pages: Record<string, Page> = {
   "GET people/[id]/edit": { may: admin, path: ({ person }) => `/people/${person.id}/edit` },
   "GET people/[id]/photo": { may: contributorOrAdmin, path: ({ person }) => `/people/${person.id}/photo` },
   "GET photos/[id]/[size]": { may: family, path: () => `/photos/${draftPhoto}/480` },
+  "GET photos/meals/[id]/[size]": { may: family, path: () => `/photos/meals/${shownMealPhoto}/480` },
+  "GET meals": { may: family, path: () => "/meals" },
+  "GET meals/new": { may: family, path: () => "/meals/new" },
+  "GET meals/[id]": { may: family, path: ({ meal }) => `/meals/${meal.id}` },
+  "GET meals/[id]/edit": { may: contributorOrAdmin, path: ({ meal }) => `/meals/${meal.id}/edit` },
+  "GET meals/[id]/photos": { may: contributorOrAdmin, path: ({ meal }) => `/meals/${meal.id}/photos` },
   "GET admin/accounts": { may: admin, path: () => "/admin/accounts" },
   "GET admin/accounts/[id]": { may: admin, path: ({ account }) => `/admin/accounts/${account.id}` },
   "GET admin/feature-requests": { may: admin, path: () => "/admin/feature-requests" },
@@ -449,10 +516,14 @@ const pages: Record<string, Page> = {
 };
 
 let draftPhoto = 0;
+let shownMealPhoto = 0;
 beforeAll(async () => {
   const draft = await createRecipe({ entered_by: senders.contributor.id, status: "draft" });
   await uploadTo(draft, await jpeg(60, 80), senders.contributor.headers);
   draftPhoto = (await db.query<{ id: number }>("SELECT id FROM photos WHERE recipe_id = $1", [draft.id])).rows[0]?.id ?? 0;
+  const meal = await createMeal({ account_id: senders.contributor.id });
+  await upload(`/meals/${meal.id}/photos/upload`, await jpeg(60, 80), senders.contributor.headers);
+  shownMealPhoto = (await db.query<{ id: number }>("SELECT id FROM meal_photos WHERE meal_id = $1", [meal.id])).rows[0]?.id ?? 0;
 });
 
 test.each(Object.entries(pages).flatMap(([name, page]) => roles.map((role) => ({ name, role, page }))))(
@@ -469,7 +540,7 @@ test.each(Object.entries(pages).flatMap(([name, page]) => roles.map((role) => ({
     if (!page.may.includes(role)) {
       const data = await request(page.path(scene), { headers: { ...senders[role].headers, RSC: "1" } });
       const text = await data.text();
-      for (const secret of [scene.draft.title, scene.account.email, scene.featureRequest.text]) expect(text).not.toContain(secret);
+      for (const secret of [scene.draft.title, scene.account.email, scene.featureRequest.text, scene.meal.name]) expect(text).not.toContain(secret);
     }
   },
 );

@@ -1,0 +1,48 @@
+/* On phones a row of its own below the bar, which has room for little more than the name. */
+.tabs {
+  display: flex;
+  order: 1;
+  flex: 0 0 100%;
+  align-self: end;
+  gap: 1.5rem;
+}
+
+:global(body):has(.tabs) {
+  --bar-height: calc(6.75rem + var(--safe-top));
+}
+
+.tabs .tab {
+  min-width: 2.75rem;
+  min-height: 2.875rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+}
+
+.tabs .tab:hover {
+  background: none;
+  color: var(--ink);
+}
+
+.tabs .tab[aria-current] {
+  border-bottom-color: var(--leaf);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  .tabs {
+    flex: none;
+    order: -1;
+    align-self: stretch;
+    margin-inline-end: auto;
+  }
+
+  :global(body):has(.tabs) {
+    --bar-height: calc(3.75rem + var(--safe-top));
+  }
+
+  .tabs .tab {
+    min-height: 0;
+  }
+}

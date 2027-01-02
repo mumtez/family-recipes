@@ -2,8 +2,8 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import form from "../../../../sign-in/sign-in.module.css";
-import { changeComment, writeComment, type WriteState } from "./actions.ts";
 import styles from "./comments.module.css";
+import type { CommentPlace, WriteAction, WriteState } from "./writing.ts";
 
 type FieldProps = { id: string; label: string; state: WriteState; text?: string };
 
@@ -30,11 +30,11 @@ function TextField({ id, label, state, text }: FieldProps) {
   );
 }
 
-export function NewComment({ recipeId }: { recipeId: number }) {
-  const [state, action, isPending] = useActionState(writeComment, {});
+export function NewComment({ write, about }: { write: WriteAction; about: CommentPlace }) {
+  const [state, action, isPending] = useActionState(write, {});
   return (
     <form action={action} className={`${form.form} ${styles.form}`}>
-      <input type="hidden" name="recipeId" value={recipeId} />
+      <input type="hidden" {...about} />
       <TextField id="new-comment" label="Add a comment" state={state} />
       <button disabled={isPending}>Add comment</button>
       <p role="status">{state.done}</p>
@@ -42,8 +42,8 @@ export function NewComment({ recipeId }: { recipeId: number }) {
   );
 }
 
-export function EditComment({ id, text }: { id: number; text: string }) {
-  const [state, action, isPending] = useActionState(changeComment, {});
+export function EditComment({ change, id, text }: { change: WriteAction; id: number; text: string }) {
+  const [state, action, isPending] = useActionState(change, {});
   const details = useRef<HTMLDetailsElement>(null);
 
   // Closing hides the button that was pressed, so the keyboard goes back to where this was opened.

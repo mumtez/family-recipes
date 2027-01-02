@@ -2,7 +2,7 @@
 
 A website for keeping our family's recipes in one place, each one credited to the person it comes from.
 
-**Status:** in progress. Anyone can browse and search the recipes by category and by person, sort them by rating and share a link to one, the admin can sign in with a second step and invite family members, and contributors can add recipes, with links to videos and other pages, and people, as drafts or published. Signed-in family members can comment, rate recipes, keep private favorites and ask the admin for new features. Whoever entered a recipe can edit or delete it, add photos to it, and add a photo of its person if there is none. The admin can restore a deleted recipe for 30 days and any earlier version of a recipe, and can edit people.
+**Status:** in progress. Anyone can browse and search the recipes by category and by person, sort them by rating and share a link to one, the admin can sign in with a second step and invite family members, and contributors can add recipes, with links to videos and other pages, and people, as drafts or published. Signed-in family members can comment, rate recipes, keep private favorites, post the meals they had together and ask the admin for new features. Whoever entered a recipe can edit or delete it, add photos to it, and add a photo of its person if there is none. The admin can restore a deleted recipe for 30 days and any earlier version of a recipe, and can edit people.
 
 ## Run it on your computer
 
@@ -41,13 +41,17 @@ Each container runs without root, cannot write outside its own storage, and star
 
 If port 3000 is taken, change both `APP_PORT` and `APP_ORIGIN` in `.env`. `docker compose down` stops the site and keeps its data; adding `-v` deletes the data.
 
+## Meals
+
+Everyone with an account has a **Meals** tab beside the recipes. A meal has a day and, if you like, a name, up to 20 recipes from the book with the chef of each, who was there, and up to 10 photos. Everyone who is signed in can see and comment on it; visitors are not told that there are any. Whoever posted a meal can change or delete it, and so can the admin. A deleted meal is gone for good, with its photos and comments.
+
 ## Photos
 
 A recipe can have up to 10 photos and a person one. Whoever entered the recipe adds them from its page, and the admin can for every recipe. Once a person has a photo, only whoever added it and the admin can replace or remove it. For a photo from before the site kept who added it, that is only the admin. The site takes JPEG, PNG, WebP and iPhone (HEIC) photos of up to 15 MB. It keeps only fresh copies in three sizes, without the location and other notes that phones put in, and never the original.
 
 The pictures are files in the `photos` volume, mounted at `/photos` in the `app` container; the database holds only their order, captions and file names. So a backup needs both: see [Copies](#copies).
 
-All photos together may take 5000 MB. To change that, set `PHOTO_STORAGE_MB` in `.env` and restart. A photo takes about half a megabyte in its three sizes, and photos of deleted recipes count until the recipe is removed for good.
+All photos together may take 5000 MB. To change that, set `PHOTO_STORAGE_MB` in `.env` and restart. A photo takes about half a megabyte in its three sizes, and photos of deleted recipes count until the recipe is removed for good. Photos of meals count too.
 
 A new volume gets the right owner by itself. If you mount a folder of the server instead, it must belong to user and group 1000, or the site stops at startup and names `PHOTOS_DIR`.
 

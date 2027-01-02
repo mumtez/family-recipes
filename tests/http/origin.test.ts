@@ -3,6 +3,7 @@ import { createAccount, sessionCookie, signInAs, testPassword } from "../support
 import { createRecipe } from "../support/data.ts";
 import { submitForm } from "../support/forms.ts";
 import { baseUrl, request } from "../support/http.ts";
+import { createMeal } from "../support/meals.ts";
 import { photosOn } from "../support/photos.ts";
 import { jpeg } from "../support/pictures.ts";
 
@@ -52,12 +53,17 @@ test.each([baseUrl, ""].map((Origin) => ({ Origin, "Sec-Fetch-Site": "same-origi
   },
 );
 
-// proxy.ts leaves these two out, so that Next does not keep every photo in memory.
+// proxy.ts leaves these out, so that Next does not keep every photo in memory.
 test.each(refused)("photos sent with %j are refused, by whoever may add them", async (changeHeaders) => {
   const { account, headers } = await signInAs("contributor");
   const recipe = await createRecipe({ entered_by: account.id, status: "draft" });
 
-  for (const path of [`/recipes/${recipe.id}/photos/upload`, `/people/${recipe.person_id}/photo/upload`]) {
+  const meal = await createMeal({ account_id: account.id });
+  for (const path of [
+    `/recipes/${recipe.id}/photos/upload`,
+    `/people/${recipe.person_id}/photo/upload`,
+    `/meals/${meal.id}/photos/upload`,
+  ]) {
     const body = new FormData();
     body.append("photo", new Blob([new Uint8Array(await jpeg())]), "photo.jpg");
     const response = await request(path, { method: "POST", headers: { ...headers, ...changeHeaders }, body });
