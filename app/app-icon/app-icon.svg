@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- An open cookbook with a sprig growing out of it. iOS rounds the corners itself. -->
+  <rect width="512" height="512" fill="#3f6b2f"/>
+  <path d="M256 388c-38-30-88-40-150-36V232c62-4 112 6 150 36 38-30 88-40 150-36v120c-62-4-112 6-150 36Z" fill="#fdfefc"/>
+  <path d="M256 268v120" stroke="#3f6b2f" stroke-width="12"/>
+  <g fill="none" stroke="#3f6b2f" stroke-width="12" stroke-linecap="round">
+    <path d="M142 276c30 0 54 5 78 17M142 314c30 0 54 5 78 17M370 276c-30 0-54 5-78 17M370 314c-30 0-54 5-78 17"/>
+  </g>
+  <path d="M256 262v-70" stroke="#fdfefc" stroke-width="14" stroke-linecap="round"/>
+  <path d="M256 206c-54 4-84-22-88-76 54-4 84 22 88 76ZM256 190c0-48 24-76 78-82 4 54-24 82-78 82Z" fill="#fdfefc"/>
+</svg>

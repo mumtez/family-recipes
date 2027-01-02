@@ -6,10 +6,22 @@
   margin-top: 1rem;
 }
 
-.message a {
+.message a,
+.message button {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
+}
+
+.message button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--leaf);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 
 .message:focus {

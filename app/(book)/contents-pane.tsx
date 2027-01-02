@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
+import { siteName } from "../site-name.ts";
 import styles from "./contents.module.css";
 import { CurrentLink } from "./current-link.tsx";
 
@@ -37,10 +38,10 @@ export function ContentsPane({ children }: { children: ReactNode }) {
         </a>
       )}
       {isHome ? (
-        <h1>Our Aburustum family recipes</h1>
+        <h1>{siteName.full}</h1>
       ) : (
         <p className={styles.title}>
-          <CurrentLink href="/">Our Aburustum family recipes</CurrentLink>
+          <CurrentLink href="/">{siteName.full}</CurrentLink>
         </p>
       )}
       {children}
