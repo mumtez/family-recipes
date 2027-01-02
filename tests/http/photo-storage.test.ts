@@ -23,7 +23,7 @@ const bytesKept = () =>
 
 beforeAll(async () => {
   await db.query(`CREATE SCHEMA ${schema}`);
-  for (const table of ["photos", "loose_photo_files"]) {
+  for (const table of ["photos", "meal_photos", "loose_photo_files"]) {
     await db.query(`CREATE TABLE ${schema}.${table} (LIKE public.${table} INCLUDING ALL)`);
   }
   await db.query(`
@@ -48,6 +48,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await db.query(`DELETE FROM ${schema}.photos`);
+  await db.query(`DELETE FROM ${schema}.meal_photos`);
   await db.query(`DELETE FROM ${schema}.loose_photo_files`);
   docker("exec", container, "sh", "-c", "rm -f /own/*");
 });
@@ -82,6 +83,14 @@ test("photos that arrive together stop at the limit on all storage, and removing
   await submitForm(`${site}/recipes/${recipe.id}/photos`, "Remove photo", {}, { headers });
   expect(await send(recipe)).toBe("added");
   expect(await send(recipe)).toBe("no-room");
+});
+
+test("photos of meals count too", async () => {
+  await db.query(
+    `INSERT INTO ${schema}.meal_photos (meal_id, file_name, width, height, bytes) VALUES (1, repeat('a', 32), 60, 80, 900000)`,
+  );
+
+  expect(await send(await newRecipe())).toBe("no-room");
 });
 
 test("photos in the trash still count", async () => {

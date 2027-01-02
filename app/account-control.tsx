@@ -1,19 +1,21 @@
 import Link from "next/link";
-import { canManageAccounts, mustSetUpSecondStep } from "#lib/permissions.ts";
+import { canManageAccounts, canSeeMeals, mustSetUpSecondStep } from "#lib/permissions.ts";
 import { currentViewer } from "#lib/session.ts";
 import styles from "./account-control.module.css";
 import { HomeLink } from "./home-link.tsx";
+import { SiteTabs } from "./site-tabs.tsx";
 
 /**
  * The bar at the top of every page: a link to sign in or, for someone signed in, their name and
  * a way out. Before the name an admin gets a link to the accounts or, until the second step is
- * set up, to that.
+ * set up, to that. Whoever may see meals gets the tabs too.
  */
 export async function AccountControl() {
   const viewer = await currentViewer();
   return (
     <header className={styles.bar}>
-      <HomeLink />
+      <HomeLink hasTabs={canSeeMeals(viewer)} />
+      {canSeeMeals(viewer) && <SiteTabs />}
       {canManageAccounts(viewer) && (
         <Link href="/admin/accounts" prefetch={false} className={styles.plain}>
           Accounts

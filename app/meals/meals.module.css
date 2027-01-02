@@ -1,0 +1,119 @@
+.add {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  padding: 0.25rem 1.5rem;
+  background: var(--leaf);
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.meals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem 2rem;
+  margin-top: 2rem;
+}
+
+.meal {
+  position: relative;
+  min-width: 0;
+}
+
+.cover,
+.noCover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.noCover {
+  aspect-ratio: auto;
+  border-top: 1px solid var(--rule);
+}
+
+.meal h2 {
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.open {
+  display: block;
+  min-height: 2.75rem;
+  padding-block: 0.25rem;
+  text-decoration: none;
+}
+
+/* Makes the whole card open the meal. */
+.open::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.meal:hover .open {
+  text-decoration: underline;
+}
+
+.detail {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2rem;
+  margin-top: 2.5rem;
+}
+
+.more a,
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+
+.list {
+  max-width: 37rem;
+}
+
+.list li {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.tagged li {
+  padding-block: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.chef {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+@media (min-width: 600px) {
+  .meals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .meals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

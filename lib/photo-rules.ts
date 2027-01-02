@@ -15,7 +15,7 @@ export const photoProblems = {
   damaged: "This photo could not be opened. The file may be damaged.",
   "too-many-pixels": "This picture has more than 50 megapixels. Choose a smaller one.",
   moving: "This file has more than one picture in it. Choose a still photo.",
-  full: `This recipe already has ${PHOTOS_PER_RECIPE} photos. Remove one first.`,
+  full: "There is no room for more photos here. Remove one first.",
   taken: "Someone else added the photo that is here now. Only they or the admin can change it.",
   "no-room": "The site has no room for more photos. Tell the admin.",
   slowed: "That is a lot of photos at once. Wait an hour, then try again.",

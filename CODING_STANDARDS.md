@@ -27,7 +27,10 @@ Names follow `GLOSSARY.md`. Add files of your own rather than growing shared one
 | Sizes, limits and problems of photos | `lib/photo-rules.ts` |
 | How long the trash keeps a recipe | `lib/trash-rules.ts` |
 | The form that sends photos, what receives them, and how a page shows one | `app/(book)/photos/` |
-| The only address that serves photos | `app/photos/[id]/[size]/route.ts` |
+| The only addresses that serve photos: those of recipes and people, and those of meals | `app/photos/[id]/[size]/route.ts`, `app/photos/meals/[id]/[size]/route.ts` |
+| The form of a meal, and what checks and saves it for each page that uses it | `app/meals/meal-form.tsx`, `save-meal.ts`, `lib/validation/meal.ts` |
+| The comments on a recipe or a meal, as a page shows them, and what their actions share | `comment-section.tsx` and `writing.ts` in `app/(book)/recipes/[id]/comments/` |
+| The tabs for recipes and meals | `app/site-tabs.tsx` |
 | Rate limits, stored in the database, and the visitor's address for them | `lib/rate-limit.ts`, `lib/client-address.ts` |
 | Required settings, checked at startup | `lib/settings.ts` |
 | Schema changes: `NN0_short_name.sql`, then `NN1_`, `NN2_` and so on, `NN` being the ticket. Never edit one that is merged | `db/migrations/` |
@@ -42,12 +45,13 @@ Import from `lib` as `#lib/name.ts`, with the extension, so Node can run the sam
 - **Changing a person:** only through `changePerson()`, which refuses a change that started from an older version.
 - **Permissions:** pages, actions and handlers ask `lib/permissions.ts` and never compare roles or statuses themselves. Hiding a button is not a check. What someone may not know about is a 404, not a 403. `proxy.ts` never decides permissions.
 - **Admin pages:** every page, title and action under `app/admin/` calls `requireAdmin()` first, with its rule from the permissions module if it is not about accounts. A layout is not a check.
-- **Changes:** every Server Action and every Route Handler that changes something does these in order: permission check, validation, query. `proxy.ts` has already refused anything from another site with a 403, so never narrow its matcher: only two things are outside it: Next's own files under `_next/static/`, which nothing can change, and the two addresses that receive photos, because Next keeps every request that passes through it in memory. Those two call `refuseOtherSites()` first. GET requests change nothing.
+- **Changes:** every Server Action and every Route Handler that changes something does these in order: permission check, validation, query. `proxy.ts` has already refused anything from another site with a 403, so never narrow its matcher: only two things are outside it: Next's own files under `_next/static/`, which nothing can change, and the three addresses that receive photos, because Next keeps every request that passes through it in memory. Those three call `refuseOtherSites()` first. GET requests change nothing.
 - **Sessions:** only `startSession()` signs anyone in, after everything the account must prove is proven. Give it the stored password hash that was checked: it starts nothing if that has changed since, and then returns false. Whatever is added for a proven password calls `holdAccount()` first, in the same transaction. Whatever changes an account's role, access or password ends its sessions and pending sign-ins in the same transaction, with `endSignIns()`. Hold a half-finished sign-in in a record of its own, never in a session.
 - **Rate limits:** call `takeAttempt()` before the costly or guessable work, and `giveBackAttempt()` after a success if only failures should count. Every limit ends by itself, and one stranger must not be able to use up someone else's.
 - **People:** to a visitor, a person exists only once a recipe of theirs is published. Pass `canSeeEveryPerson()` to the queries for people.
 - **Deleted recipes:** the database hides them from every query except those that run in `withTrash()` from `lib/queries/trash.ts`. Nothing hides what belongs to a recipe, such as a comment, so join `recipes` when you look it up by its own number. Add new pages and forms to the lists in `tests/http/deleted-recipe.test.ts`. The tests connect as the owner, who sees everything.
 - **Photos:** after deleting photos, or recipes or people that may have some, call `removeLoosePhotoFiles()` once it is committed. The database lists their files as the rows go. Never delete a photo's files yourself.
+- **Meals:** every page, title, action and handler about meals asks `canSeeMeals()` or `canChangeMeal()`, and to visitors none of them exist. Look up a meal's recipes through `recipes`, which hides those in the trash.
 - **After a change** to recipes or people, call `revalidatePath("/", "layout")`: the contents beside every page show them.
 - **Forms:** use `useActionState`, and return what was typed (never a password) with the problem, so forms also work before scripts load. A form with nothing to type, and nothing that can go wrong that its page could show, may be a plain action.
 - **Input:** treat addresses, forms and files as hostile, and check them on the server with `safeParse(Object.fromEntries(formData))`. Store plain text and let React escape it.

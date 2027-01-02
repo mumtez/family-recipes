@@ -25,7 +25,7 @@ const config: NextConfig = {
       ],
     },
     // The addresses that proxy.ts leaves out. They answer with no page.
-    ...["/recipes/:id/photos/upload", "/people/:id/photo/upload"].map((source) => ({
+    ...["/recipes/:id/photos/upload", "/people/:id/photo/upload", "/meals/:id/photos/upload"].map((source) => ({
       source,
       headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" }],
     })),

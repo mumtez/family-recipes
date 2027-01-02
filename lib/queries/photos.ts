@@ -51,6 +51,7 @@ export function reserveStorage(fileName: string, bytes: number, bytesAllowed: nu
       `INSERT INTO loose_photo_files (file_name, bytes, remove_after)
        SELECT $1, $2::integer, now() + interval '1 hour'
         WHERE (SELECT coalesce(sum(bytes), 0) FROM photos)
+            + (SELECT coalesce(sum(bytes), 0) FROM meal_photos)
             + (SELECT coalesce(sum(bytes), 0) FROM loose_photo_files) + $2::integer <= $3::bigint
        RETURNING file_name`,
       [fileName, bytes, bytesAllowed],
@@ -62,7 +63,7 @@ export function reserveStorage(fileName: string, bytes: number, bytesAllowed: nu
 export type NewPhoto = { fileName: string; width: number; height: number; bytes: number };
 
 /** Its files now belong to a photo. If they were given up on in the meantime, nothing is saved. */
-async function claimFiles(query: Query, fileName: string) {
+export async function claimFiles(query: Query, fileName: string) {
   const claimed = await query(
     "DELETE FROM loose_photo_files WHERE file_name = $1 AND remove_after > now() RETURNING file_name",
     [fileName],
